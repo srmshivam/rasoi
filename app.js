@@ -276,7 +276,7 @@ function kit(c,r){
 const METAL=["#c9973f","#b8693a","#c9d0d4","#cfd5d8","#dfe4e6","#2f3033"];
 // Pots and cloths you'd see in an Indian kitchen: brass, copper, steel, iron and clay on block prints
 const POT={"#efe7d8":"#c9973f","#2b2a2c":"#2f3033","#e9dcc6":"#ad5230","#b3683a":"#b8693a","#d8e3e6":"#c9d0d4","#d8c9ae":"#c9973f","#e7ddcb":"#c9d0d4"};
-const TOPS=["#0d4449","#24305e","#17432c","#4a1d3f","#5b2c14"],CLOTHS=["#c21f3a","#dd8a0c","#c2185b","#0e7c7b","#2b4a9c"];
+let TOPS=["#17432c"],CLOTHS=["#c21f3a"],PETALS=["#f7a81b","#ee6a12"]; // the day's look sets these
 const M=[368,352,214],I=182; // main bowl, and how much of it holds food
 const MAIN={
  palakdal:{top:"#23474a",cloth:"#d9932b",bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#d99b25",{oil:"rgba(226,120,16,.5)"});k.greens(75,x,y,I*.9);k.bits(16,x,y,I*.8,["#d5452a","#e4603a"],7);k.seeds(60,x,y,I*.7);k.chilli(x-46,y-18,44,.5,"#b3201a");k.chilli(x+48,y+36,38,-.7,"#b3201a");k.leaf(x+42,y-62,24,.5)}},
@@ -358,7 +358,7 @@ function image(id){
  if(!MAIN[id])id="eatout";
  const m=MAIN[id],dish=DISHES.find(d=>d.id===id)||("side" in m?m:null),cv=document.createElement("canvas");cv.width=cv.height=N;
  const c=cv.getContext("2d"),k=kit(c,rng(seedOf(id)));
- const at=Object.keys(MAIN).indexOf(id);k.table(TOPS[at%5],CLOTHS[(at*2+(at/5|0))%5]);
+ const at=Object.keys(MAIN).indexOf(id);k.table(TOPS[at%TOPS.length],CLOTHS[(at*2+(at/5|0))%CLOTHS.length]);
  if(dish){
   if(dish.side==="rice"){k.disc(92,118,128,"#c9d0d4");k.rice(92,118,104)}
   if(dish.side==="roti"){k.bread(66,150,136);k.bread(112,92,136)}
@@ -367,12 +367,14 @@ function image(id){
   k.lemon(566,566,48,-.6);k.chilli(88,404,42,.9,"#b3201a");
  }
  for(let i=0;i<3;i++)k.leaf(k.R(200,520),k.pick([k.R(590,630),k.R(8,40)]),k.R(13,18),k.R(0,6));
- k.genda(66,566,47,"#f7a81b");k.genda(140,606,38,"#ee6a12");k.genda(34,488,30,"#ee6a12");
+ k.genda(66,566,47,PETALS[0]);k.genda(140,606,38,PETALS[1]);k.genda(34,488,30,PETALS[1]);
  if(!m.plain)k.disc(...M,POT[m.bowl]||m.bowl,true);
  m.draw(k,M[0],M[1],c);
  k.light();
  return cache[id]=cv.toDataURL("image/jpeg",.86)}
-return{image,cache,add,more:o=>Object.assign(MAIN,o)}})();
+// A new look: forget the old pictures, so they are painted again on the new cloth
+function dress(l){TOPS=l.tops;CLOTHS=l.cloths;PETALS=l.petals;for(const k in cache)delete cache[k]}
+return{image,cache,add,dress,more:o=>Object.assign(MAIN,o)}})();
 
 "use strict";
 // Pictures for the food in travel.js: home-style plates, street food, sweets and drinks
@@ -695,7 +697,7 @@ function take(path,body,apply){if(busy[path])return;const cur=parts()[path];
  apply(body);synced[path]=JSON.stringify(parts()[path])}
 const fixUp=()=>{S.chats=S.chats||[];S.mine=(S.mine||[]).filter(d=>d&&d.look);S.mine.forEach(PAINT.add);S.who=Math.min(S.who||0,S.people.length-1)};
 const quiet=()=>{if(sheet.open||live||(document.activeElement&&document.activeElement.id==="ask"))return;draw()};
-const fresh=()=>({sample:false,theme:"sindoor",who:0,tab:"today",shift:0,hour:null,filter:"All",bar:1,ask:null,people:[],days:{},out:[],loved:[],hidden:[],skip:0,swap:{},bought:[],chats:[],mine:[]});
+const fresh=()=>({sample:false,theme:"daily",who:0,tab:"today",shift:0,hour:null,filter:"All",bar:1,ask:null,people:[],days:{},out:[],loved:[],hidden:[],skip:0,swap:{},bought:[],chats:[],mine:[]});
 
 async function begin(){
  if(!(window.claude&&claude.use)){load();fixUp();draw();return}
@@ -726,9 +728,34 @@ async function begin(){
  if(uid)store.doc(`data/users/${uid}/me`).get().then(s=>{mine=s.exists?copy(s):null;go()},()=>{mine=null;go()})}
 
 "use strict";
-// The Indian look: colour sets, logo, palace-window arch, marigold garlands and drawn icons.
+// The Indian look: a look for each day, logo, palace-window arch, marigold garlands and drawn icons.
 // Everything is drawn in code. No religious symbols, on purpose.
-const THEMES=[["sindoor","Sindoor","#a11a2b","#f9a602"],["gulabi","Gulabi","#b0195f","#ffb01f"],["mor","Mor","#0a666f","#f5a90c"]];
+// A look for each day of the week. fl: the two garland flowers, arch: how the window curves, motif and edge: the block prints,
+// bud: the flower beside headings when the garland is white, tops, cloths and petals: the table, cloth and flowers in the food pictures. "daily" follows the day; the others stay all week.
+const LOOKS=[
+ {k:"mon",day:"Mon",n:"Sindoor",motif:"paisley",edge:"tri",arch:[180,157,134,112],fl:[["#ff9a0a","#ffbe1a","#e8720c"],["#ffc21f","#ffe07a","#f59a0c"]],
+  c:{deep:"#5c0d1b",deep2:"#a11a2b",page:"#fff4df",card:"#fffdf8",ink:"#35110f",soft:"#7a5546",line:"#f0dcb8",tint:"#fbe8c8",acc:"#f9a602",onacc:"#3d0f0a"},
+  tops:["#17432c","#0d4449","#5b2c14"],cloths:["#c21f3a","#dd8a0c","#b8481c"],petals:["#f7a81b","#ee6a12"]},
+ {k:"tue",day:"Tue",n:"Gulabi",motif:"booti",edge:"scallop",arch:[180,165,150,135,120,108],fl:[["#d81b60","#f0548a","#a30f45"],["#f7a8bd","#ffd3de","#e0567f"]],
+  c:{deep:"#6b0b43",deep2:"#b7195f",page:"#fff0ee",card:"#fffdfc",ink:"#36102a",soft:"#7a5267",line:"#f7d5d0",tint:"#fde0de",acc:"#ffb01f",onacc:"#3f0a26"},
+  tops:["#4a1d3f","#5a1a34","#2e3a55"],cloths:["#c2185b","#e0567f","#dd8a0c"],petals:["#e0446f","#f3a6b8"]},
+ {k:"wed",day:"Wed",n:"Mor",bud:["#0a666f","#3fa9a8","#f8ac12"],motif:"feather",edge:"wave",arch:[180,146,112],fl:[["#fff6dc","#ffffff","#e3e8b4"],["#ff9a0a","#ffbe1a","#e8720c"]],
+  c:{deep:"#04383f",deep2:"#0a666f",page:"#f5f5e6",card:"#fffefa",ink:"#0e2a30",soft:"#4f646a",line:"#d8e3d0",tint:"#d9efe8",acc:"#f8ac12",onacc:"#05343f"},
+  tops:["#0d4449","#10394f","#1d3b34"],cloths:["#0e7c7b","#dd8a0c","#1f6aa5"],petals:["#f3ead2","#f7a81b"]},
+ {k:"thu",day:"Thu",n:"Haldi",motif:"sun",edge:"coin",arch:[180,157,134,112],fl:[["#ffc400","#ffe04d","#f09a00"],["#fff0b0","#fffbe0","#ffc400"]],
+  c:{deep:"#7a3c00",deep2:"#a45200",page:"#fff9dc",card:"#fffef6",ink:"#36210a",soft:"#6f5834",line:"#f2e0a0",tint:"#fdeeb4",acc:"#ffc21a",onacc:"#3d2400"},
+  tops:["#5b2c14","#4a3410","#3a4018"],cloths:["#dd9a0c","#c65a12","#a8841a"],petals:["#ffc21f","#f7a81b"]},
+ {k:"fri",day:"Fri",n:"Neel",bud:["#3040a6","#7d8cea","#ffab2e"],motif:"star",edge:"diamond",arch:[180,165,150,135,120,108],fl:[["#fff8e6","#ffffff","#dfe6bf"],["#fff8e6","#ffffff","#dfe6bf"]],
+  c:{deep:"#141d59",deep2:"#3040a6",page:"#f2f3fb",card:"#fefeff",ink:"#15183a",soft:"#565b7d",line:"#d7daef",tint:"#e2e6f8",acc:"#ffab2e",onacc:"#1c1440"},
+  tops:["#24305e","#1b2747","#2f2a45"],cloths:["#2b4a9c","#c2383a","#4a5fb5"],petals:["#f3ead2","#ee6a12"]},
+ {k:"sat",day:"Sat",n:"Jamun",motif:"bandhani",edge:"dots",arch:[180,146,112],fl:[["#e986cf","#f9c4e8","#c04fa3"],["#ffbe1a","#ffe07a","#f59a0c"]],
+  c:{deep:"#3d1257",deep2:"#7b309f",page:"#fbf2fb",card:"#fffcff",ink:"#2c1238",soft:"#6b5575",line:"#ead6ee",tint:"#f2e0f6",acc:"#ffb52e",onacc:"#3a1152"},
+  tops:["#3d1f52","#4a1d3f","#2b2550"],cloths:["#7d2f9c","#c2185b","#dd8a0c"],petals:["#e58fd0","#f7a81b"]},
+ {k:"sun",day:"Sun",n:"Kela patta",motif:"kolam",edge:"leaf",arch:[180,157,134,112],leafy:true,fl:[["#ffc21f","#ffe07a","#f59a0c"],["#ff9a0a","#ffbe1a","#e8720c"]],
+  c:{deep:"#0c4125",deep2:"#1b7040",page:"#f6f7e2",card:"#fefff8",ink:"#12301d",soft:"#4f644d",line:"#dbe5bd",tint:"#e1f0cd",acc:"#ffb80a",onacc:"#0e3d23"},
+  tops:["#17432c","#2a4420","#4a2f14"],cloths:["#2f8a45","#dda50c","#0e7c7b"],petals:["#ffc21f","#ee6a12"]}];
+const lookFor=key=>LOOKS[(new Date(key+"T12:00").getDay()+6)%7];
+const wearing=()=>LOOKS.find(l=>l.k===S.theme)||lookFor(today());
 const HINDI={palakdal:"पालक दाल",eggcurry:"अंडा करी",rajma:"राजमा",paneerbhurji:"पनीर भुर्जी",chole:"छोले",soya:"सोया कीमा मटर",chilla:"मूंग चीला",chicken:"चिकन करी",palakpaneer:"पालक पनीर",daltadka:"दाल तड़का",khichdi:"खिचड़ी",eggbhurji:"अंडा भुर्जी",shake:"केला शेक",yoghurt:"दही और बेरीज़",oats:"ओट्स",omelette:"मसाला ऑमलेट",
  sambar:"सांभर",idli:"इडली सांभर",dosa:"मसाला डोसा",adai:"अडई",bisibele:"बिसी बेले भात",kadala:"कडला करी",chettinad:"चेट्टिनाड चिकन",litti:"लिट्टी चोखा",nimona:"निमोना",tehri:"तहरी",kadhibari:"कढ़ी बरी",daldulhan:"दाल की दुल्हन",sattuparatha:"सत्तू का पराठा",laukichana:"लौकी चना दाल",
  churamatar:"चूड़ा मटर",ghugni:"घुघनी",sundal:"सुंडल",sprouts:"अंकुरित मूंग चाट",bhunachana:"भुना चना",sattudrink:"सत्तू का शरबत",makhana:"भुना मखाना",chaas:"मसाला छाछ",shakarkand:"शकरकंद चाट",bhutta:"भुट्टा",peanutchaat:"मूंगफली चाट",rasam:"रसम",boiledegg:"उबले अंडे",applepb:"सेब और पीनट बटर",edamame:"हरी सोयाबीन",paneerchaat:"पनीर चाट",hummus:"हम्मस और सब्ज़ियाँ",fruitchaat:"फ्रूट चाट",almonddates:"बादाम और खजूर",haldidoodh:"हल्दी दूध"};
@@ -752,13 +779,47 @@ function arch(W,H,cy,ry,top,m,cusps=[180,157,134,112]){
  let d=`M${m} ${H}V${l[0][1].toFixed(1)}`;for(let i=1;i<l.length;i++)d+=curl(l[i-1],l[i]);
  d+=`C${f([e[0]+(cx-e[0])*.26,e[1]-k*.62])} ${f([cx-(cx-e[0])*.14,top+k*.72])} ${f([cx,top])}C${f([cx+(cx-e[0])*.14,top+k*.72])} ${f([g[0]-(cx-e[0])*.26,g[1]-k*.62])} ${f(g)}`;
  for(let i=1;i<r.length;i++)d+=curl(r[i-1],r[i]);return{d:d+`V${H}`,l,r}}
-const string=(x,y,n,s)=>{let o=`<path d="M${x} ${y}v${n*s*1.9}" stroke="#4d7a2a" stroke-width="1.500"/>`;for(let i=0;i<n;i++)o+=genda(x,y+s+i*s*1.9,s,...(i%2?["#ffc21f","#ffe07a","#f59a0c"]:[]));const b=y+n*s*1.9+s*.4;return o+`<path d="M${x} ${b}c-${s*.9} ${s*.9}-${s*.5} ${s*2.1} 0 ${s*2.8}c${s*.5}-${s*.7} ${s*.9}-${s*1.9} 0-${s*2.8}z" fill="#3f8a3a"/>`};
+const string=(l,x,y,n,s)=>{let o=`<path d="M${x} ${y}v${n*s*1.9}" stroke="#4d7a2a" stroke-width="1.500"/>`;
+ for(let i=0;i<n;i++){const v=y+s+i*s*1.9;if(l.leafy)o+=[-1,1].map(q=>`<path transform="translate(${x} ${v}) rotate(${q*38})" d="M0 ${-s*.5}c${s*.9} ${s*.8} ${s*.7} ${s*2} 0 ${s*2.7}c-${s*.7}-${s*.7}-${s*.9}-${s*1.9} 0-${s*2.7}z" fill="${q>0?"#5fa53a":"#3f8a3a"}"/>`).join("");o+=genda(x,v,s,...l.fl[i%2])}
+ const b=y+n*s*1.9+s*.4;return o+`<path d="M${x} ${b}c-${s*.9} ${s*.9}-${s*.5} ${s*2.1} 0 ${s*2.8}c${s*.5}-${s*.7} ${s*.9}-${s*1.9} 0-${s*2.8}z" fill="${l.leafy?"#7dbb4a":"#3f8a3a"}"/>`};
 const PAISLEY="M24 37c-6 0-9.500-3.800-9.500-8.300 0-6.200 6.300-7.600 8-13.700.8-2.900-.6-5-3.300-5.200 6-2 9.800 1.700 9.800 6.200 0 5.200 5 7.400 5 13 0 4.700-4 8-10 8z";
-function wall(){const a=arch(400,440,244,140,74,21);
- return`<svg class="wall" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="buti" width="46" height="50" patternUnits="userSpaceOnUse"><g fill="none" stroke="${GOLD}" stroke-width="1.700" opacity=".34"><path transform="scale(.62)" d="${PAISLEY}"/><path transform="translate(23 25) scale(.62)" d="${PAISLEY}"/></g><g fill="${GOLD}" opacity=".34"><circle cx="15" cy="18" r="1.800"/><circle cx="38" cy="43" r="1.800"/><circle cx="37" cy="12" r="1.500"/><circle cx="14" cy="37" r="1.500"/></g></pattern></defs>
+// Seven small block prints, each drawn round 0,0
+const turn=(n,shape)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360/n*i})">${shape}</g>`).join(""),dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="none"/>`;
+const MOTIF={
+ paisley:`<path transform="scale(.62) translate(-24.500 -22)" stroke-width="2.700" d="${PAISLEY}"/>${dot(0,4.400,1.800)}`,
+ booti:`<g transform="translate(0 -3.500)">${turn(5,'<ellipse cy="-4.300" rx="2" ry="3"/>')}${dot(0,0,1.300)}</g><path d="M0 4v8M0 11.500c-3-.4-5-2.400-5.600-5M0 11.500c3-.4 5-2.400 5.600-5"/>`,
+ feather:`<path d="M0 11C-9.500 4-7.500-9 0-11.500 7.500-9 9.500 4 0 11zM0 5.500C-5 1.500-4-5.500 0-7c4 1.500 5 8.500 0 12.500z"/>${dot(0,-1.200,2)}`,
+ sun:`<circle r="3.600"/>${turn(8,'<path d="M0-5.500C-2.200-8-1.200-10 0-11.500 1.200-10 2.200-8 0-5.500z"/>')}${dot(0,0,1.400)}`,
+ star:`<path d="M-6.500-6.500h13v13h-13zM0-9.200L9.200 0 0 9.200-9.200 0z"/><circle r="2.800"/>`,
+ bandhani:[[0,0]].concat([0,1,2,3,4,5,6,7].map(i=>[5.500*Math.cos(i*Math.PI/4),5.500*Math.sin(i*Math.PI/4)]),[[0,-10],[10,0],[0,10],[-10,0]]).map(p=>dot(p[0].toFixed(1),p[1].toFixed(1),1.350)).join(""),
+ kolam:`${turn(2,'<path d="M0-11c6 0 5.500 6 0 11-5.500 5-6 11 0 11s5.500-6 0-11c-5.500-5-6-11 0-11z"/>')}${turn(4,dot(0,-7,1.200))}`};
+// One 46 by 50 piece of wallpaper, repeated
+const paper=(l,op)=>`<g fill="none" stroke="${GOLD}" stroke-width="1.600" stroke-linejoin="round" opacity="${op}">${[[15,14],[38,39]].map(([x,y])=>`<g transform="translate(${x} ${y})">${MOTIF[l.motif]}</g>`).join("")}${dot(37.500,13,1.500)}${dot(14.500,38,1.500)}</g>`;
+// The strip along the bottom bar and under headings, 18 by 16
+const strip=l=>{const g=GOLD,c=l.c.deep2,o=(x,y,r,f=g)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;return`<path d="M0 0h18v16H0z" fill="${g}"/><path d="M0 2h18v12H0z" fill="${c}"/>`+{
+ tri:`<path d="M1.500 12.500L9 4l7.500 8.500z" fill="${g}"/>${o(9,9.800,1.500,c)}${o(0,5.500,1.500)}${o(18,5.500,1.500)}`,
+ scallop:`<path d="M1 14a8 9 0 0 1 16 0z" fill="${g}"/><path d="M4.500 14a4.500 5 0 0 1 9 0z" fill="${c}"/>${o(9,13,1.700)}${o(0,5,1.400)}${o(18,5,1.400)}`,
+ wave:`<path d="M0 8q4.500-7.500 9 0t9 0" fill="none" stroke="${g}" stroke-width="2.600"/>${o(4.500,10.800,1.400)}${o(13.500,5.200,1.400)}`,
+ coin:`${o(9,8,4.300)}${o(9,8,2,c)}${o(0,8,1.700)}${o(18,8,1.700)}`,
+ diamond:`<path d="M9 3l7.500 5L9 13 1.500 8z" fill="${g}"/><path d="M9 5.700L12.500 8 9 10.300 5.500 8z" fill="${c}"/>`,
+ dots:[[3,5.400],[9,5.400],[15,5.400],[0,10.600],[6,10.600],[12,10.600],[18,10.600]].map(p=>o(...p,1.700)).join(""),
+ leaf:`<path d="M9 13.800C3.800 9.500 5 4.500 9 2c4 2.500 5.200 7.500 0 11.800z" fill="${g}"/><path d="M0 2c3 2 3.600 5 0 8.500zM18 2c-3 2-3.600 5 0 8.500z" fill="${g}"/>`}[l.edge]};
+const svgUrl=(w,h,x)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${x}</svg>`)}")`;
+// Puts a look on: colours, prints and flowers, the bar at the top of the phone, and the cloth in the food pictures
+let worn="";
+function dress(l){if(worn===l.k)return false;worn=l.k;const r=document.documentElement,m=document.querySelector("meta[name=theme-color]");r.dataset.theme=l.k;
+ for(const c in l.c)r.style.setProperty("--"+c,l.c[c]);
+ r.style.setProperty("--buti",svgUrl(46,50,paper(l,.14)));r.style.setProperty("--border",svgUrl(18,16,strip(l)));r.style.setProperty("--flower",svgUrl(24,24,genda(12,12,11,...(l.bud||l.fl[0]))));
+ if(m)m.content=l.c.deep;PAINT.dress(l);return true}
+dress(LOOKS[(new Date().getDay()+6)%7]);
+function wall(){const l=wearing(),a=arch(400,440,244,140,74,21,l.arch),n=l.arch.length-1,near=t=>l.arch.reduce((b,x,i)=>Math.abs(x-t)<Math.abs(l.arch[b]-t)?i:b,1),p=near(157),q=near(134)===p?p+1:near(134),few=a.l[q][0]>100?1:3; // a wide curve hangs just one flower, clear of the plate
+ return`<svg class="wall" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="buti" width="46" height="50" patternUnits="userSpaceOnUse">${paper(l,.36)}</pattern></defs>
  <path d="M0 0H400V440H0z${a.d}z" fill="var(--deep)" fill-rule="evenodd"/><path d="M0 0H400V440H0z${a.d}z" fill="url(#buti)" fill-rule="evenodd"/>
  <path d="${a.d}" fill="none" stroke="var(--deep2)" stroke-width="13"/><path d="${a.d}" fill="none" stroke="${GOLD}" stroke-width="3.200"/><path d="${a.d}" fill="none" stroke="#fff1c9" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="0 9" transform="translate(200 250) scale(1.036 1.028) translate(-200 -250)"/>
- <g class="toran">${string(a.l[1][0]+6,a.l[1][1]+2,5,6.500)}${string(a.l[2][0]+5,a.l[2][1]+4,3,6.500)}${string(a.r[2][0]-6,a.r[2][1]+2,5,6.500)}${string(a.r[1][0]-5,a.r[1][1]+4,3,6.500)}</g>${genda(200,80,10)}</svg>`}
+ <g class="toran">${string(l,a.l[p][0]+6,a.l[p][1]+2,5,6.500)}${string(l,a.l[q][0]+5,a.l[q][1]+4,few,6.500)}${string(l,a.r[n-p][0]-6,a.r[n-p][1]+2,5,6.500)}${string(l,a.r[n-q][0]-5,a.r[n-q][1]+4,few,6.500)}</g>${genda(200,80,10,...l.fl[0])}</svg>`}
+// What a look is like in one small square, for choosing
+const DAILY=`conic-gradient(${LOOKS.map((l,i)=>`${l.c.deep2} ${(i/7*100).toFixed(1)}% ${((i+1)/7*100).toFixed(1)}%`).join(",")})`;
+const THEMES=[["daily","Every day","a new one",DAILY],...LOOKS.map(l=>[l.k,l.n,l.day,`${svgUrl(18,16,strip(l))} bottom/9px 8px repeat-x,linear-gradient(${l.c.deep2},${l.c.deep})`])];
 // The same arch as a cut-out for the small windows
 const cut=(W,H,...a)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${arch(W,H,...a).d}z"/></svg>`)}")`;
 document.documentElement.style.setProperty("--archbox",cut(190,160,66,54,1,0,[180,152,124]));
@@ -1031,7 +1092,7 @@ function day(key=today()){const d=S.days[key]=S.days[key]||{log:[],done:[],water
 function person(o){return{name:"You",sex:"m",age:36,height:176,act:1.375,start:80,goal:74,pace:.5,care:false,holiday:false,breakfast:"shake",snack:"",burn:0,scale:1,weights:[],treat:"",trip:"",...o}}
 function sample(){ // Two made-up people with three weeks of history
  const r=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(4242),t=realToday();
- S={sample:true,theme:"sindoor",who:0,tab:"today",shift:0,hour:8,filter:"All",bar:1,ask:null,people:[person({start:79,goal:72,snack:"yoghurt"}),person({name:"Partner",sex:"f",age:34,height:164,start:66,goal:60,breakfast:"yoghurt",scale:7})],days:{},out:[],loved:["palakdal","chole"],hidden:[],skip:0,swap:{},bought:[],chats:[],mine:[]};
+ S={sample:true,theme:"daily",who:0,tab:"today",shift:0,hour:8,filter:"All",bar:1,ask:null,people:[person({start:79,goal:72,snack:"yoghurt"}),person({name:"Partner",sex:"f",age:34,height:164,start:66,goal:60,breakfast:"yoghurt",scale:7})],days:{},out:[],loved:["palakdal","chole"],hidden:[],skip:0,swap:{},bought:[],chats:[],mine:[]};
  S.people.forEach((p,i)=>{for(let d=-56;d<=-1;d+=3.5)p.weights.push([addDays(t,Math.round(d)),+(p.start+(d+56)/56*(i?-2.4:-3.6)+(r()-.5)*.7).toFixed(1)]);p.weights[0][1]=p.start});
  const order=["rajma","dosa","soya","litti","palakdal","eggcurry","sambar","chole","chicken","sattuparatha"];
  for(let d=-10;d<0;d++){const k=addDays(t,d),x=day(k),ck=order[(d+20)%10],lu=order[(d+19)%10];x.cook=ck;
@@ -1232,7 +1293,7 @@ const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act
  <label class="check"><input type="checkbox" id="f-care" ${p.care?"checked":""}><span>I'm pregnant or breastfeeding, have a health condition, or have had an eating disorder. (I won't suggest eating less.)</span></label>
  <p class="err" id="err" role="alert"></p><button class="btn full">${setup?(i?"Finish":"Next"):"Save"}</button>
  ${setup&&i?`<button type="button" class="link" data-a="solo">Skip, just me for now</button>`:""}
- ${setup?"":`<div class="sec"><h2>Colours</h2></div><div class="themes">${THEMES.map(([k,n,a,b])=>`<button type="button" data-a="theme" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:linear-gradient(105deg,${a} 62%,${b} 62%)"></i>${n}</button>`).join("")}</div>${window.PHONE?PHONE.settings():""}`}</form>`};
+ ${setup?"":`<div class="sec"><h2>Colours</h2></div><div class="themes">${THEMES.map(([k,n,w,b])=>`<button type="button" data-a="theme" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${esc(b)}"></i>${n}<small>${w}</small></button>`).join("")}</div>${window.PHONE?PHONE.settings():""}`}</form>`};
 function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id).replace(",",".")),i=+f.dataset.i,setup=!!f.dataset.setup;
  const o={name:v("name")||(i?"Partner":"You"),age:n("age"),height:n("height"),start:n("now"),goal:n("goal"),sex:v("sex"),act:n("act"),pace:n("pace"),scale:n("scale"),breakfast:v("bf"),snack:v("snack"),burn:Math.round(parseFloat(v("burn").replace(/[, ]/g,"")))||0,care:$("#f-care").checked};
  const bad=!(o.age>=18&&o.age<=100)?"Enter an age from 18 to 100. This app is for adults.":!(o.height>=130&&o.height<=220)?"Enter a height from 130 to 220 cm.":!(o.start>=35&&o.start<=250)?"Enter a weight from 35 to 250 kg.":!(o.goal>=35&&o.goal<=250)?"Enter a goal from 35 to 250 kg.":o.goal<healthy(o)[0]?`That goal is below the healthy range for this height. Choose ${Math.ceil(healthy(o)[0]*10)/10} kg or more.`:o.goal>o.start?"This version helps you lose or hold weight, so the goal can't be higher than your weight.":o.burn&&o.burn<resting(o,o.start)?"Your watch number is lower than your body uses at rest, so it may be for workouts only. Enter the total for the whole day, or leave it empty.":o.burn>6000?"That watch number looks too high. Enter the monthly average for one day.":"";
@@ -1277,7 +1338,7 @@ const ACT={
  saveWeight:()=>{const b=snap(),p=me(),k=today();p.weights=p.weights.filter(w=>w[0]!==k);
   // A milestone counts once, even if the number goes up and down around it
   const prev=latest(p),was=Math.max(0,...p.weights.map(w=>(p.start-w[1])/(p.start-p.goal||1)));p.weights.push([k,W0]);shut();buzz();const now=progress(p),hit=[1,.75,.5,.25].find(q=>now>=q&&was<q);toast(hit?(hit===1?"You did it. Goal reached!":`Milestone! ${hit*100}% of the way there`):"Weight saved",b,hit?"":weighNote(prev,W0))},
- profile:()=>{showSheet(profile(S.who,false));return 1},theme:d=>{S.theme=d.t;document.documentElement.dataset.theme=d.t;document.querySelectorAll("[data-a=theme]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===d.t));save();return 1},
+ profile:()=>{showSheet(profile(S.who,false));return 1},theme:d=>{S.theme=d.t;if(dress(wearing())){showTab();after()}document.querySelectorAll("[data-a=theme]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===d.t));save();return 1},
  solo:()=>{shut();toast("All set. Welcome to Rasoi.")},close:()=>{shut();return 1}};
 Object.assign(ACT,CHAT_ACT,NUDGE_ACT,TRAVEL_ACT);
 // If tonight is already cooked, the meal goes on tomorrow instead
@@ -1296,12 +1357,13 @@ const seen={};
 function after(){if(!painting&&document.querySelector("img[data-pic]"))setTimeout(paintNext,30);
  // Bars and rings grow from where they were last time
  document.querySelectorAll("[data-prop]").forEach((el,i)=>{const key=S.tab+S.who+el.dataset.prop+i,p=el.dataset.prop;el.style.transition="none";el.style[p]=seen[key]||el.dataset.from;el.getBoundingClientRect();el.style.transition="";el.style[p]=seen[key]=el.dataset.to})}
+const showTab=()=>{$("#main").innerHTML={today:todayTab,meals:mealsTab,progress:progressTab,coach:coachTab}[S.tab]()};
 function draw(){shown=moment();
- if(!THEMES.some(t=>t[0]===S.theme))S.theme=THEMES[0][0];
- document.documentElement.dataset.theme=S.theme;$("#frame").dataset.tab=S.tab;const f=document.activeElement,typing=f&&f.id==="ask",key=f&&f.dataset&&f.dataset.a?JSON.stringify(f.dataset):"";
+ if(!THEMES.some(t=>t[0]===S.theme))S.theme="daily";   // also anyone who had one of the first three colour sets
+ dress(wearing());$("#frame").dataset.tab=S.tab;const f=document.activeElement,typing=f&&f.id==="ask",key=f&&f.dataset&&f.dataset.a?JSON.stringify(f.dataset):"";
  $("#demo").hidden=!S.sample;$("#demo").style.display=S.sample?"":"none";
- $("#demo").innerHTML=window.PHONE?PHONE.bar:`<span>Sample people. Pretend it's</span>${[[8,"8 am"],[13,"1 pm"],[17,"5 pm"],[19,"7 pm"]].map(([h,n])=>`<button data-a="time" data-h="${h}" aria-pressed="${S.hour===h}">${n}</button>`).join("")}<button data-a="next">Next day</button><button data-a="demotrip" aria-pressed="${S.people.every(p=>onTrip(p))}">On a trip</button><button class="own" data-a="own">Use our numbers</button><span class="dyes"><span>Colours</span>${THEMES.map(([k,n,a,b])=>`<button class="dye" data-a="theme" data-t="${k}" aria-label="${n}" title="${n}" aria-pressed="${S.theme===k}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("")}</span>`;
- $("#main").innerHTML={today:todayTab,meals:mealsTab,progress:progressTab,coach:coachTab}[S.tab]();
+ $("#demo").innerHTML=window.PHONE?PHONE.bar:`<span>Sample people. Pretend it's</span>${[[8,"8 am"],[13,"1 pm"],[17,"5 pm"],[19,"7 pm"]].map(([h,n])=>`<button data-a="time" data-h="${h}" aria-pressed="${S.hour===h}">${n}</button>`).join("")}<button data-a="next">Next day</button><button data-a="demotrip" aria-pressed="${S.people.every(p=>onTrip(p))}">On a trip</button><button class="own" data-a="own">Use our numbers</button><span class="dyes"><span>Colours</span>${THEMES.map(([k,n,w,b])=>`<button class="dye" data-a="theme" data-t="${k}" aria-label="${n}, ${w}" title="${n}, ${w}" aria-pressed="${S.theme===k}" style="background:${esc(b)}"></button>`).join("")}</span>`;
+ showTab();
  $("#nav").innerHTML=[["today","Today"],["meals","Meals"],["+"],["progress","Progress"],["coach","Coach"]].map(([t,n])=>t==="+"?`<button class="plus tap" data-a="extra" aria-label="Add something I ate">${ic("plus")}</button>`:`<button data-a="tab" data-t="${t}" ${S.tab===t?'aria-current="page"':""}>${ic(t)}${n}</button>`).join("");
  if(view&&sheet.open){const y=sheet.scrollTop;sheet.innerHTML=view();sheet.scrollTop=y}
  document.documentElement.style.setProperty("--nav",$("#nav").offsetHeight+"px");
