@@ -1244,7 +1244,9 @@ function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id)
 
 /* ---------- Taps ---------- */
 let back=null,timer;
-function toast(msg,undo,more){back=undo||null;$("#toast").innerHTML=`<span>${esc(msg)}${more?`<small>${esc(more)}</small>`:""}</span>${undo?`<button data-a="revert">Undo</button>`:""}`;$("#toast").classList.add("on");clearTimeout(timer);timer=setTimeout(()=>$("#toast").classList.remove("on"),more?8000:4500)}
+// An open card covers everything under it. A popover sits above, so the message can be seen
+function raise(e){if(!e.showPopover)return;e.popover="manual";if(e.matches(":popover-open"))e.hidePopover();e.showPopover()}
+function toast(msg,undo,more){back=undo||null;$("#toast").innerHTML=`<span>${esc(msg)}${more?`<small>${esc(more)}</small>`:""}</span>${undo?`<button data-a="revert">Undo</button>`:""}`;raise($("#toast"));$("#toast").classList.add("on");clearTimeout(timer);timer=setTimeout(()=>$("#toast").classList.remove("on"),more?8000:4500)}
 const snap=()=>JSON.stringify(S);
 const buzz=()=>navigator.vibrate&&navigator.vibrate(12);
 const ACT={
@@ -1392,7 +1394,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)sendNow();e
 // A change from the other phone waits until an open card is closed, then shows
 sheet.addEventListener("close",()=>{if(stale){stale=false;quiet()}});
 function failed(e){const no=e&&/permission/.test(e.code||"");trouble=no?`${user?user.email:"This account"} isn't on your household's list. Sign in with the other Google account, or add this one.`:"I can't reach your shared numbers. Everything is saved on this phone for now.";
- stopLive2();joining=asking=false;toast(trouble);redrawSheet()}
+ stopLive2();joining=asking=false;explain()}
+// Say it once: on the open card if that has room for it, otherwise as a message
+const explain=()=>{redrawSheet();if(trouble&&!(sheet.open&&sheet.innerText.includes(trouble)))toast(trouble)};
 const stopLive2=()=>{liveNow=false;if(hush)hush();hush=null};
 const redrawSheet=()=>{if(view&&sheet.open)draw();else quiet()};
 const since=()=>addDays(realToday(),-60);
@@ -1410,7 +1414,7 @@ function joinAs(i){const theme=S.theme;S={...fresh(),theme};known={};receive(Obj
 /* ---------- Screens ---------- */
 const canShare=()=>!!api;
 const looking=()=>`<div class="sh">${title("Looking for your kitchen")}<p class="soft" style="margin:10px 0 6px">${trouble?esc(trouble):"This takes a few seconds, and needs internet."}</p>${trouble?`<button class="btn full" data-a="signin">Try again</button>`:""}</div>`;
-const welcome=()=>`<div class="sh"><div class="hello">${LOGO}<h2>Welcome to Rasoi</h2><p>Your kitchen, your meals and your goal, in one place.</p></div>
+const welcome=()=>`<div class="sh"><div class="hello">${LOGO}<h2>Welcome to Rasoi</h2><p>Your kitchen, your meals and your goal, in one place.</p>${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>
  <button class="btn full" data-a="own">Set it up</button>${canShare()?`<button class="btn line full" style="margin-top:10px" data-a="signin">My partner has already set it up</button>`:""}${installer?`<button class="btn line full" style="margin-top:10px" data-a="install">Install Rasoi on this phone</button>`:""}<button class="link" data-a="close">Look around first, with made-up people</button></div>`;
 const whoAmI=()=>{const n=["p0","p1"].filter(p=>found["people/"+p]).length;return`<div class="sh">${title("Which one is you?")}<p class="soft" style="margin:8px 0 16px">This phone will open on your own day. You can still switch to see the other person's.</p>
  ${[0,1].filter(i=>i<n).map(i=>`<button class="btn full" style="margin-bottom:10px" data-a="iAm" data-i="${i}">${esc(found["people/p"+i].name||"Person "+(i+1))}</button>`).join("")}${n<2?`<button class="btn line full" data-a="iAm" data-i="1">I'm new here</button>`:""}
@@ -1435,7 +1439,7 @@ const askNow=()=>{const said=chat().filter(m=>m.me).pop();return(draft||(said&&s
 
 const PHONE_ACT={
  welcome:()=>{showSheet(welcome);return 1},shareInfo:()=>{showSheet(shareInfo);return 1},later:()=>{setShare({later:true,gone:false})},
- signin:()=>{trouble="";joining=!share.on;api.signIn().then(()=>{if(user&&joining)lookFirst()}).catch(e=>{joining=false;if(!/closed|cancelled/.test(e&&e.code||"")){trouble=/blocked/.test(e&&e.code||"")?"Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.":"Sign-in didn't work. Check your connection, then try again.";toast(trouble)}redrawSheet()});return 1},
+ signin:()=>{trouble="";joining=!share.on;api.signIn().then(()=>{if(user&&joining)lookFirst()}).catch(e=>{joining=false;if(!/closed|cancelled/.test(e&&e.code||"")){trouble=/blocked/.test(e&&e.code||"")?"Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.":"Sign-in didn't work. Check your connection, then try again."}explain()});return 1},
  iAm:d=>{joinAs(+d.i);return 1},
  stopShare:()=>{sendNow();stopLive2();setShare({on:false,later:true});user=null;api.signOut().catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
  install:()=>{if(installer){installer.prompt();installer=null}shut();return 1},
