@@ -655,7 +655,7 @@ const focusAsk=()=>{const i=$("#ask");if(i){i.focus({preventScroll:true});i.setS
 const CHAT_ACT={
  starter:d=>{const q=STARTERS[+d.i];if(q[2]){draft=q[2];draw();focusAsk();return 1}askCoach(q[1]||q[0]);return 1},
  retry:d=>{const m=chat().splice(+d.i,1)[0],k=chat().map(x=>x.me&&x.t===m.again).lastIndexOf(true);if(k>=0)chat().splice(k,1);askCoach(m.again);return 1},
- ask:d=>{shut();askCoach(d.q);return 1},halt:()=>{if(live)live.ctl.abort();return 1},doctor:()=>{open(doctorSheet);return 1},
+ ask:d=>{shut();askCoach(d.q);return 1},halt:()=>{if(live)live.ctl.abort();return 1},doctor:()=>{showSheet(doctorSheet);return 1},
  wipe:()=>{const b=snap();S.chats[S.who]=[];toast("Chat cleared",b);scrollTo(0,0)},
  about:d=>{shut();S.tab="coach";draft=`About ${dish(d.id).name}: `;draw();toEnd();focusAsk();return 1},
  work:d=>{const n=$("#free").value.trim();if(!n){$("#free").focus();return 1}shut();askCoach(`I had ${n}${d.m?` for ${d.m}`:""}.`);return 1},
@@ -664,7 +664,7 @@ const CHAT_ACT={
  mic:()=>{if(hearing)ears.stop().catch(()=>{});else ears.start().catch(e=>{if(e&&e.code==="not_granted"){ears=null;draw()}});return 1},
  act:d=>{const b=snap(),was=eaten(),a=chat()[+d.i].acts[+d.n];if(a.done)return;
   if(a.do==="log"){(a.both?all():[S.who]).forEach(i=>put(i,a.meal&&!day().done[i][a.meal]?a.meal:"",{id:"",name:a.name,v:a.v},1));a.done=1;buzz();toast(`${a.name} added`,b,remark({id:"",name:a.name,v:a.v},a.meal,was));return}
-  let id=a.id;if(a.do==="save"){id="my"+Date.now().toString(36);const x={...a.dish,id};S.mine.push(x);PAINT.add(x);chat()[+d.i].acts[+d.n]={do:"cook",id};open(recipe(id));toast(`${x.name} saved to your meals`,b);return}
+  let id=a.id;if(a.do==="save"){id="my"+Date.now().toString(36);const x={...a.dish,id};S.mine.push(x);PAINT.add(x);chat()[+d.i].acts[+d.n]={do:"cook",id};showSheet(recipe(id));toast(`${x.name} saved to your meals`,b);return}
   a.done=1;cookIt(id,b)}};
 
 "use strict";
@@ -877,11 +877,11 @@ function proteinCard(){const n=lightBy();if(!n||(away()&&day().log[S.who].some(e
  <div class="foods">${o.map(b=>`<button class="food tap" data-a="boost" data-id="${b.id}">${pic(b.id)}<div>${b.name}<small><b>+${b.v[1]} g</b>, ${b.v[0]} cal</small></div></button>`).join("")}</div><p class="soft">Tap one when you've had it.</p></section>`}
 
 const TRAVEL_ACT={
- travel:()=>{const p=me(),on=away();trip={duo:S.people.length>1&&(!on||S.people.every(x=>onTrip(x))),hold:on?!!p.holiday:true,home:on&&p.trip!=="on"?p.trip:""};open(travelSheet);return 1},
+ travel:()=>{const p=me(),on=away();trip={duo:S.people.length>1&&(!on||S.people.every(x=>onTrip(x))),hold:on?!!p.holiday:true,home:on&&p.trip!=="on"?p.trip:""};showSheet(travelSheet);return 1},
  tset:d=>{trip[d.k]=!!d.v},
  tripOn:()=>{const b=snap(),was=away();(trip.duo?all():[S.who]).forEach(i=>{const p=S.people[i];p.trip=trip.home>today()?trip.home:"on";p.holiday=trip.hold&&!p.care});shut();scrollTo(0,0);toast(was?"Saved":"Travel mode is on. Mazze karo!",b)},
  tripOff:d=>{const b=snap();(d.v?all():[S.who]).forEach(i=>{S.people[i].trip="";S.people[i].holiday=false});shut();scrollTo(0,0);toast("Welcome home. Ghar ka khaana is back.",b)},
- duo:d=>{S.duo=!!d.v},plate:d=>{plate=+d.k},look:d=>{plate=1;open(tripFood(d.id));return 1},outside:d=>{plate=1;open(tripSheet(d.m||""));return 1},
+ duo:d=>{S.duo=!!d.v},plate:d=>{plate=+d.k},look:d=>{plate=1;showSheet(tripFood(d.id));return 1},outside:d=>{plate=1;showSheet(tripSheet(d.m||""));return 1},
  had:d=>{const b=snap(),was=eaten(),m=d.m||"",x=anyFood(d.id),size=PLATES.find(q=>q[0]===plate)[1].toLowerCase(),e={id:x.id,name:x.name+(plate===1?"":`, ${size}`),v:x.v},who=S.duo===false?[S.who]:table(m);
   who.forEach(i=>put(i,m&&!day().done[i][m]?m:"",e,plate));e.v=mul(x.v,plate);plate=1;shut();buzz();toast(`${x.name} added${who.length>1?" for both of you":""}`,b,remark(e,m,was))},
  boost:d=>{const b=snap(),was=eaten(),x=anyFood(d.id);put(S.who,"",x,1);buzz();const n=lightBy();toast(`${x.name} added`,b,left()[0]<0?remark(x,"",was):away()?"That helps. Travel food is often light on it.":n?`About ${n} g of protein still to find.`:`Protein sorted for today. ${line("protein")}`)}};
@@ -988,7 +988,7 @@ function trackCard(){const t=track();if(!t)return"";return`<button class="card r
 
 const NUDGE_ACT={
  noscale:()=>{const d=day();d.noscale=all().map(i=>i===S.who||!!(d.noscale||[])[i])},
- night:()=>{open(nightSheet);return 1},
+ night:()=>{showSheet(nightSheet);return 1},
  nightNone:()=>{const b=snap();S.days[nightKey()].done[S.who].dinner=true;shut();toast("OK, no dinner recorded for last night",b)},
  // One person can fill it in for both. It also becomes today's lunch
  fillNight:d=>{const b=snap(),k=nightKey(),road=away(S.who,k),x=anyFood(d.id),f=!road&&dish(d.id),y=day(k);if(f&&!y.cook)y.cook=f.id;
@@ -1173,7 +1173,7 @@ function weekCard(){const t=targets(me()).v,wk=lastWeek().filter(d=>d.v),n=wk.le
 
 /* ---------- Sheets that slide up ---------- */
 const sheet=$("#sheet");let view=null,W0=0;
-function open(html){view=html;sheet.innerHTML=html();if(!sheet.open)sheet.showModal();sheet.scrollTop=0;after()}
+function showSheet(html){view=html;sheet.innerHTML=html();if(!sheet.open)sheet.showModal();sheet.scrollTop=0;after()}
 const shut=()=>{view=null;if(sheet.open)sheet.close()};
 const title=t=>`<div class="between"><h2>${t}</h2><button class="x" data-a="close" aria-label="Close">${ic("x")}</button></div>`;
 const recipe=id=>()=>{const d=dish(id);if(!d)return`<div class="sh">${title("That meal isn't here any more")}</div>`;const on=tonight()&&tonight().id===id,ck=day().cook;
@@ -1239,7 +1239,7 @@ function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id)
  if(bad){$("#err").textContent=bad;return}
  if(!setup){Object.assign(S.people[i],o);if(S.people[i].weights.length===1)S.people[i].weights[0][1]=o.start;shut();toast("Saved");draw(true);return}
  const p=person({...o,weights:[[realToday(),o.start]]});
- if(!i){stopLive();Object.assign(S,{chats:[],mine:[],sample:false,shift:0,hour:null,days:{},who:0,tab:"today",people:[p],out:[],swap:{},bought:[],loved:[],hidden:[],skip:0,ask:null});draw(true);open(profile(1,true))}
+ if(!i){stopLive();Object.assign(S,{chats:[],mine:[],sample:false,shift:0,hour:null,days:{},who:0,tab:"today",people:[p],out:[],swap:{},bought:[],loved:[],hidden:[],skip:0,ask:null});draw(true);showSheet(profile(1,true))}
  else{S.people[i]=p;if(window.PHONE)S.who=PHONE.mine();shut();draw(true);toast("All set. Welcome to Rasoi.")}}
 
 /* ---------- Taps ---------- */
@@ -1251,31 +1251,31 @@ const ACT={
  who:d=>{S.who=+d.i;draft=""},tab:d=>{S.tab=d.t;scrollTo(0,0);setTimeout(()=>{if(S.tab==="coach"&&chat().length)toEnd()},0)},time:d=>{S.hour=+d.h;S.tab="today";scrollTo(0,0);
   if(S.sample)[["breakfast",13],["lunch",17]].forEach(([m,h])=>{if(S.hour>=h)all().forEach(i=>{const f=away(i)?anyFood(m==="breakfast"?"poha":"dalchawal"):m==="breakfast"?bf(S.people[i]):lunchDish();if(!day().done[i][m]&&f)put(i,m,f,m==="breakfast"||away(i)?1:portion(i,f))})})},
  demotrip:()=>{if(!S.sample)return;const on=!S.people.every(p=>onTrip(p));S.people.forEach(p=>{p.trip=on?"on":"";p.holiday=on});S.tab="today";scrollTo(0,0)},
- next:()=>{S.shift++;S.hour=8;S.skip=0;S.snk=0;S.tab="today";scrollTo(0,0)},reset:()=>{stopLive();sample();scrollTo(0,0)},own:()=>{open(profile(0,true));return 1},
+ next:()=>{S.shift++;S.hour=8;S.skip=0;S.snk=0;S.tab="today";scrollTo(0,0)},reset:()=>{stopLive();sample();scrollTo(0,0)},own:()=>{showSheet(profile(0,true));return 1},
  ate:d=>{const b=snap(),was=eaten(),m=d.m,f=m==="breakfast"?bf(me()):m==="lunch"?lunchDish():m==="snack"?snackNow():tonight(),ids=d.both?all().filter(i=>i===S.who||(!away(i)&&!day().done[i][m])):[S.who];if(m==="dinner")day().cook=f.id;ids.forEach(i=>put(i,m,f,m==="breakfast"||m==="snack"?1:portion(i,f)));buzz();toast(`${f.name} added`,b,remark(f,m,was));scrollTo({top:0,behavior:"smooth"})},
  skip:d=>{const b=snap();day().done[S.who][d.m]=true;toast(`Skipped ${d.m}`,b)},another:()=>{const cur=tonight();day().pick=null;delete S.swap[today()];if(!cloud){S.skip++;return}const r=ranked();if(r.length)day().pick=r[(r.findIndex(x=>cur&&x.id===cur.id)+1)%r.length].id},move:d=>{const b=snap();day().move[S.who]+=+d.n;buzz();toast(`${d.n} minutes added`,b)},treat:()=>{me().treat=today()},big:()=>{const b=snap(),d=day(),on=!isBig();d.big=all().map(i=>i===S.who?on:isBig(i));buzz();toast(on?`${BIG[0]} calories added to today`:"Back to your usual target",b)},
  water:d=>{const w=day().water,i=+d.i;w[S.who]=w[S.who]===i?i-1:i;buzz()},undo:d=>{const b=snap(),t=day(),e=t.log[S.who].splice(+d.i,1)[0];if(e.meal)delete t.done[S.who][e.meal];if(e.meal==="dinner"&&!t.log.some(l=>l.some(x=>x.meal==="dinner"&&x.id===t.cook)))t.cook=null;toast(`${e.name} removed`,b)},
  revert:()=>{if(back){S=JSON.parse(back);back=null}$("#toast").classList.remove("on")},
  // Between 4 and 6 pm, whatever is added counts as the evening snack
- extra:d=>{open(extraSheet(d.m||(due()==="snack"?"snack":"")));return 1},snack:d=>{open(snackSheet(d.id,d.m||""));return 1},moreSnack:()=>{S.snk=(S.snk||0)+1},
+ extra:d=>{showSheet(extraSheet(d.m||(due()==="snack"?"snack":"")));return 1},snack:d=>{showSheet(snackSheet(d.id,d.m||""));return 1},moreSnack:()=>{S.snk=(S.snk||0)+1},
  addSnack:d=>{const b=snap(),was=eaten(),e=food(d.id);put(S.who,d.m&&day().done[S.who][d.m]?"":d.m||"",e,1);shut();buzz();toast(`${e.name} added`,b,remark(e,d.m,was))},
- guide:d=>{guide={id:d.id,i:stepLeft(d.id)};stayOn();open(guideView);return 1},step2:d=>{guide.i+=+d.d;open(guideView);$("#stepNow").focus({preventScroll:true});return 1},
+ guide:d=>{guide={id:d.id,i:stepLeft(d.id)};stayOn();showSheet(guideView);return 1},step2:d=>{guide.i+=+d.d;showSheet(guideView);$("#stepNow").focus({preventScroll:true});return 1},
  timer:d=>{try{bell=bell||new AudioContext();bell.resume()}catch(e){/* no sound here */}timers=timers.filter(x=>!x.rang);timers.push({id:guide.id,name:food(guide.id).name,i:guide.i,end:Date.now()+d.n*6e4});if(!ticking)ticking=setInterval(tick,500);buzz()},stopTimer:d=>{timers.splice(+d.k,1);if(!view)return 1},
  readStep:()=>{voice.speak($("#stepNow").textContent).catch(()=>{});return 1},
  // Finishing a dinner makes it tonight's dinner, so the app asks about the right one later
  cooked:()=>{const b=snap(),d=food(guide.id),dn=dish(d.id)&&!day().cook&&!day().done[S.who].dinner;if(dn)day().pick=d.id;guide=lastGuide=null;shut();buzz();toast(dn?`Enjoy it. ${d.name} is set as tonight's dinner`:`Enjoy your ${d.name.toLowerCase()}`,dn?b:null)},
  add:d=>{const b=snap(),was=eaten(),e=EXTRAS[+d.i];put(S.who,d.m,e,1);shut();buzz();toast(`${e.name} added`,b,remark(e,d.m,was))},guess:d=>{const b=snap(),was=eaten(),g=GUESS[+d.i],n=$("#free").value.trim()||g[0];put(S.who,d.m,{id:"",name:n,v:g[1]},1);shut();buzz();toast(`${n} added`,b,remark({id:"",name:n,v:g[1]},d.m,was))},
- recipe:d=>{open(recipe(d.id));return 1},cook:d=>{const b=snap();shut();cookIt(d.id,b)},
+ recipe:d=>{showSheet(recipe(d.id));return 1},cook:d=>{const b=snap();shut();cookIt(d.id,b)},
  love:d=>{S.loved=S.loved.includes(d.id)?S.loved.filter(x=>x!==d.id):[...S.loved,d.id]},hide:d=>{const b=snap();S.hidden.push(d.id);shut();toast(`I won't suggest ${food(d.id).name}`,b)},unhide:()=>{S.hidden=[]},
- stock:d=>{S.out=S.out.includes(d.n)?S.out.filter(x=>x!==d.n):[...S.out,d.n];S.skip=0},kitchen:()=>{open(kitchen);return 1},shop:()=>{open(shop);return 1},filter:d=>{S.filter=d.f},
- swap:d=>{open(swapSheet(d.k));return 1},setSwap:d=>{S.swap[d.k]=d.id;shut();toast(`${dish(d.id).name} on ${nice(d.k,{weekday:"long"})}`)},
+ stock:d=>{S.out=S.out.includes(d.n)?S.out.filter(x=>x!==d.n):[...S.out,d.n];S.skip=0},kitchen:()=>{showSheet(kitchen);return 1},shop:()=>{showSheet(shop);return 1},filter:d=>{S.filter=d.f},
+ swap:d=>{showSheet(swapSheet(d.k));return 1},setSwap:d=>{S.swap[d.k]=d.id;shut();toast(`${dish(d.id).name} on ${nice(d.k,{weekday:"long"})}`)},
  seg:d=>{S.bar=+d.i},
  bar:d=>{const x=lastWeek()[+d.i];$("#barRead").textContent=`${nice(x.key,{weekday:"long",day:"numeric",month:"short"})}: ${x.v?fmt(x.v[S.bar])+(S.bar?" g":" calories"):"nothing recorded"}`;return 1},
- weigh:()=>{W0=latest(me())[1];open(weighSheet);return 1},step:d=>{setKg(W0+ +d.d);return 1},
+ weigh:()=>{W0=latest(me())[1];showSheet(weighSheet);return 1},step:d=>{setKg(W0+ +d.d);return 1},
  saveWeight:()=>{const b=snap(),p=me(),k=today();p.weights=p.weights.filter(w=>w[0]!==k);
   // A milestone counts once, even if the number goes up and down around it
   const prev=latest(p),was=Math.max(0,...p.weights.map(w=>(p.start-w[1])/(p.start-p.goal||1)));p.weights.push([k,W0]);shut();buzz();const now=progress(p),hit=[1,.75,.5,.25].find(q=>now>=q&&was<q);toast(hit?(hit===1?"You did it. Goal reached!":`Milestone! ${hit*100}% of the way there`):"Weight saved",b,hit?"":weighNote(prev,W0))},
- profile:()=>{open(profile(S.who,false));return 1},theme:d=>{S.theme=d.t;document.documentElement.dataset.theme=d.t;document.querySelectorAll("[data-a=theme]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===d.t));save();return 1},
+ profile:()=>{showSheet(profile(S.who,false));return 1},theme:d=>{S.theme=d.t;document.documentElement.dataset.theme=d.t;document.querySelectorAll("[data-a=theme]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===d.t));save();return 1},
  solo:()=>{shut();toast("All set. Welcome to Rasoi.")},close:()=>{shut();return 1}};
 Object.assign(ACT,CHAT_ACT,NUDGE_ACT,TRAVEL_ACT);
 // If tonight is already cooked, the meal goes on tomorrow instead
@@ -1400,12 +1400,12 @@ function goLive(){if(liveNow)return;liveNow=true;trouble="";
  hush=api.listen(since(),list=>{if(receive(list)){if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known)},failed);sendNow()}
 // First time on this phone: look at what's there before deciding anything
 let found={};
-function lookFirst(){if(asking)return;asking=true;found={};const early=S.sample;if(early)open(looking);const stop=api.listen(since(),l=>l.forEach(([p,x])=>{found[p]=x}),e=>{stop();failed(e)},()=>{setTimeout(()=>stop(),0);joining=asking=false;
-  if(Object.keys(found).some(p=>p.startsWith("people/")))return open(whoAmI);
-  if(S.sample){waiting=true;return open(profile(0,true))}
+function lookFirst(){if(asking)return;asking=true;found={};const early=S.sample;if(early)showSheet(looking);const stop=api.listen(since(),l=>l.forEach(([p,x])=>{found[p]=x}),e=>{stop();failed(e)},()=>{setTimeout(()=>stop(),0);joining=asking=false;
+  if(Object.keys(found).some(p=>p.startsWith("people/")))return showSheet(whoAmI);
+  if(S.sample){waiting=true;return showSheet(profile(0,true))}
   known={};setShare({on:true,who:S.who});goLive();if(!(view&&$("#form")))shut();quiet();toast("Sharing is on. Now sign in on the other phone.")})}
 function joinAs(i){const theme=S.theme;S={...fresh(),theme};known={};receive(Object.entries(found));S.who=Math.min(i,S.people.length-1);setShare({on:true,who:i});goLive();
- if(i>=S.people.length)open(profile(i,true));else{shut();save();draw(true);toast(`Welcome, ${S.people[i].name}. Both phones now match.`)}}
+ if(i>=S.people.length)showSheet(profile(i,true));else{shut();save();draw(true);toast(`Welcome, ${S.people[i].name}. Both phones now match.`)}}
 
 /* ---------- Screens ---------- */
 const canShare=()=>!!api;
@@ -1434,7 +1434,7 @@ const claudeNote=q=>brief().split("\nBUTTONS\n")[0].split("\n").filter(l=>!/^- (
 const askNow=()=>{const said=chat().filter(m=>m.me).pop();return(draft||(said&&said.t)||"How am I going, and what should I eat next?").trim()};
 
 const PHONE_ACT={
- welcome:()=>{open(welcome);return 1},shareInfo:()=>{open(shareInfo);return 1},later:()=>{setShare({later:true,gone:false})},
+ welcome:()=>{showSheet(welcome);return 1},shareInfo:()=>{showSheet(shareInfo);return 1},later:()=>{setShare({later:true,gone:false})},
  signin:()=>{trouble="";joining=!share.on;api.signIn().then(()=>{if(user&&joining)lookFirst()}).catch(e=>{joining=false;if(!/closed|cancelled/.test(e&&e.code||"")){trouble=/blocked/.test(e&&e.code||"")?"Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.":"Sign-in didn't work. Check your connection, then try again.";toast(trouble)}redrawSheet()});return 1},
  iAm:d=>{joinAs(+d.i);return 1},
  stopShare:()=>{sendNow();stopLive2();setShare({on:false,later:true});user=null;api.signOut().catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
@@ -1450,7 +1450,7 @@ async function startPhone(){
  if("speechSynthesis"in window)voice={speak:async t=>{speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t),{lang:"en-IN",rate:.95}))}};
  if(S.sample){S.hour=null;draw()}else if(share.on){S.who=PHONE.mine();draw()}
  known=share.on?read(KNOWN,{}):{};
- const want=location.search.slice(1);if(S.sample)open(welcome);else if(want==="add")ACT.extra({m:""});else if(want==="weigh")ACT.weigh();
+ const want=location.search.slice(1);if(S.sample)showSheet(welcome);else if(want==="add")ACT.extra({m:""});else if(want==="weigh")ACT.weigh();
  if(navigator.storage&&navigator.storage.persist&&!S.sample)navigator.storage.persist().catch(()=>{});
  if("serviceWorker"in navigator&&!window.FAKE_CLOUD)navigator.serviceWorker.register("sw.js").catch(()=>{});
  try{api=window.FAKE_CLOUD?window.FAKE_CLOUD():CLOUD?await firebase(CLOUD):null}catch(e){api=null}   // no internet and no saved copy yet: this phone still works alone
