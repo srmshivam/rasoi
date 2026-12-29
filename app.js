@@ -135,7 +135,7 @@ const HELP=[
  [(d,s)=>/\btbsp\b|\btsp\b/.test(s+d.ing),"What are tsp and tbsp?",()=>"tsp is a teaspoon, 5 ml. tbsp is a tablespoon, 15 ml in this app, which is 3 teaspoons. Australian tablespoon measures hold 20 ml, so don't fill them to the top. Measure the oil and ghee, because that is where extra calories hide."],
  [d=>dish(d.id),"Keeping half for tomorrow's lunch",()=>"Put it in the fridge within 2 hours of cooking, in a shallow box with a lid. Next day, heat it until it is steaming hot all the way through. Heat it only once."]];
 const BREAKFASTS=[
- {id:"shake",name:"Banana protein shake",mins:3,v:[400,35,3,51],about:"Filling, high in protein, and ready in the time it takes to blend.",ing:["1 banana","300 ml milk","1 scoop protein powder (30 g)","1 tsp honey"],steps:["Put everything in a blender, milk first.","Blend for 30 seconds and drink it straight away."]},
+ {id:"shake",name:"Banana protein shake",mins:3,v:[395,38,3,48],mix:{0:[["whey",30],["milk",300],["banana",118],["honey",7]]},about:"Filling, high in protein, and ready in the time it takes to blend.",ing:["1 banana","300 ml reduced fat milk","30 g whey protein isolate, unflavoured (4 level tablespoons)","1 tsp honey"],steps:["Put everything in a blender, milk first.","Blend for 30 seconds and drink it straight away."]},
  {id:"yoghurt",name:"Yoghurt with berries"},
  {id:"oats",name:"Oats with nuts and milk",mins:5,v:[400,18,7,49],about:"Warm, filling and high in fibre.",ing:["50 g rolled oats","250 ml milk","15 g almonds, chopped (about 12)","Cinnamon, if you like"],steps:["Put the oats and milk in a big bowl. Microwave for 2 minutes, stir, then cook for 1 minute more.","Leave it for a minute to thicken, then top with the almonds and cinnamon."]},
  {id:"omelette",name:"Masala omelette and toast",mins:10,v:[400,23,6,38],about:"Two eggs with onion, tomato and chilli.",ing:["2 eggs","2 slices wholemeal bread","A little onion and tomato","1 tsp oil","Green chilli, coriander, salt"],steps:["Beat the eggs with a pinch of salt, and the finely chopped onion, tomato, chilli and coriander.","Heat the oil in a non-stick pan on medium and pour in the eggs. Put the bread in the toaster.","Cook for 2 minutes, until the bottom is set. Flip it and cook for 1 minute more."]}];
@@ -547,6 +547,7 @@ PAINT.more({
  peas:{bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#3f7a24",{mottle:30});k.spread(130,x,y,I*.93,22,(a,b)=>k.lump(a,b,14,13.500,0,k.pick(["#74bd44","#66ac40","#86cc54"]),.7))}},
  gravy:{bowl:"#b3683a",draw(k,x,y){k.pool(x,y,I,"#b8431a",{mottle:320,oil:"rgba(255,160,60,.55)"});k.bits(40,x,y,I*.86,["#e59b6a","#d5452a","#f0b884"],8);k.seeds(40,x,y,I*.8);k.curry(x+20,y-24,28,.5);k.leaf(x-46,y+36,24,-1)}},
  chickenplain:{bowl:"#c9d0d4",draw(k,x,y){k.pool(x,y,I,"#e9dcc6",{mottle:20});k.greens(30,x,y,I*.9);[[-62,-54,.4],[58,-58,-.5],[-52,62,-.3],[70,52,.5]].forEach(p=>{const a=x+p[0],b=y+p[1];k.lump(a,b,66,42,p[2],"#d9904a",.35);for(let i=-2;i<3;i++)k.oval(a+i*21*Math.cos(p[2]),b+i*21*Math.sin(p[2]),4.500,31,p[2]+.25,"rgba(88,36,8,.6)")});k.lemon(x+108,y+112,38,-.4);k.seeds(40,x,y,I*.8,"#8f2a14")}},
+ honey:{bowl:"#fbf3e2",draw(k,x,y){k.pool(x,y,I,"#d98a12",{mottle:26});k.oval(x-52,y-56,66,26,-.6,"rgba(255,244,205,.55)");k.stick(x+66,y-66,96,13,-.8,"#dba65a","#a5682a");for(let i=0;i<5;i++)k.oval(x-8-i*13,y+8+i*13,34-Math.abs(i-2)*5,10,.78,i%2?"#b9742a":"#e0ab5e");k.oval(x-60,y+60,46,18,.78,"rgba(255,214,120,.35)")}},
  oil:{bowl:"#c9d0d4",draw(k,x,y){k.pool(x,y,I,"#efb92a",{mottle:20});k.oval(x-44,y-52,64,26,-.6,"rgba(255,255,230,.5)");for(let i=0;i<26;i++){const p=k.inside(x,y,I*.8),s=k.R(3,9);k.oval(p[0],p[1],s,s,0,"rgba(255,246,190,.5)")}}},
  ghee:{bowl:"#c9973f",draw(k,x,y){k.pool(x,y,I,"#f6d264",{mottle:40});k.crumbs(260,x,y,I*.9,["#fbe39a","#f3cf62","#fff0bc"],4,10);k.oval(x-40,y-50,60,24,-.6,"rgba(255,255,236,.5)")}},
  butter:{bowl:"#d8e3e6",draw(k,x,y,c){k.pool(x,y,I,"#efe7d8",{mottle:10});[[-6,-34,-.16],[14,58,.1]].forEach(p=>put(k,c,x+p[0],y+p[1],p[2],box(108,42,12),"#fff2a6","#f0cd52",100,"rgba(255,250,214,.7)"));k.leaf(x+112,y-96,20,.5)}}});
@@ -729,7 +730,7 @@ function simple(text){const s=text.toLowerCase();
  if(/\b(had|ate|drank)\b/.test(s)){const said=s.split(/\b(?:had|ate|drank)\b/).pop(),own=plateIn(said),known=search(said,[...savedFoods(),...EVERYDAY],1).find(o=>o.s<.6),many=tokens(said).n;
    if(own&&(own.given||!known)){const v=sumUp(own.rows),one=own.rows.length===1,name=one?sayPart(own.rows[0].x,own.rows[0].g):callIt(own.rows);return{t:`${name}: about ${v[0]} calories and ${v[1]} g protein.${one?"":` I counted ${own.rows.map(r=>sayShort(r.x,r.g)).join(", ")}.`}`,acts:[{do:"log",id:one?own.rows[0].x.id:"",name,v,meal:"",both:false,...(one?{}:{say:said.trim().slice(0,200)})}]}}
    if(known){const t=times(known.x,many),v=mul(known.x.v,t.k);return{t:`${t.name}: about ${v[0]} calories and ${v[1]} g protein.`,acts:[{do:"log",id:known.x.id,name:t.name,v,meal:"",both:false}]}}
-   const cups=["coldcoffee","lattebig","cappuccino","latte","coffeeblack","filterkaapi","coffeedash"].map(food),hit=[food("shake"),...TRAVEL,...SNACKS,...FRUITS,...EXTRAS,...cups,...BOOSTS].find(e=>WORDS[e.id].test(s)),m=/\b([2-5]|two|three|four|five) (?:green |small |big )?(?:apples|bananas|oranges)\b/.exec(s),n=m&&["apple","greenapple","banana","orange"].includes(hit&&hit.id)?+m[1]||["two","three","four","five"].indexOf(m[1])+2:1,
+   const cups=["coldcoffee","lattebig","cappuccino","latte","coffeeblack","filterkaapi","coffeedash"].map(food),hit=[myShake(),...TRAVEL,...SNACKS,...FRUITS,...EXTRAS,...cups,...BOOSTS].find(e=>WORDS[e.id].test(s)),m=/\b([2-5]|two|three|four|five) (?:green |small |big )?(?:apples|bananas|oranges)\b/.exec(s),n=m&&["apple","greenapple","banana","orange"].includes(hit&&hit.id)?+m[1]||["two","three","four","five"].indexOf(m[1])+2:1,
    e=n>1?{...hit,name:`${hit.name} x ${n}`,v:mul(hit.v,n)}:!cups.includes(hit)?hit:cupOf(hit.id!=="coffeedash"||/little milk|dash/.test(s)?hit:coffees()[0]);if(e)return{t:`${e.name}: about ${e.v[0]} calories and ${e.v[1]} g protein.`,acts:[{do:"log",name:e.name,v:e.v,meal:"",both:false}]};return{t:"I don't have that one yet. I can look it up online for you.",acts:[{do:"find",q:tidyWords(said).slice(0,60)}]}}
  const area=/south indian/.test(s)?"south":/\b(purvanchal|banaras|bhojpuri|eastern up)\b/.test(s)?"up":"",local=area&&ranked().find(x=>x.from===area);
  if(local)return{t:`${local.name}. ${local.about} It takes ${takes(local)} and has about ${local.v[1]} g protein a portion.`,acts:[{do:"cook",id:local.id}]};
@@ -994,7 +995,7 @@ const TRAVEL=[
  {id:"thali",name:"Veg thali",v:[810,27,17,131]},{id:"dalchawal",name:"Dal chawal, sabzi",v:[620,17,10,104]},{id:"paneernaan",name:"Paneer butter masala, naan",v:[910,31,5,81]},{id:"bhature",name:"Chole bhature",v:[875,23,10,115]},{id:"vegbiryani",name:"Veg biryani, raita",v:[650,16,6,101]},{id:"chickenbiryani",name:"Chicken biryani, raita",v:[725,38,2,83]},{id:"pavbhaji",name:"Pav bhaji",v:[585,16,9,84]},{id:"shaadi",name:"Wedding plate",v:[1065,36,10,121]},
  {id:"panipuri",name:"6 pani puri",v:[245,5,3,34]},{id:"tikki",name:"Aloo tikki chaat",v:[430,10,6,56]},{id:"dahibhalla",name:"Dahi bhalla",v:[350,17,7,43]},{id:"pakora",name:"5 pakoras",v:[340,10,6,35]},
  {id:"jalebi",name:"2 jalebis",v:[290,2,1,51]},{id:"kheer",name:"Bowl of kheer",v:[260,8,1,38]},{id:"ladoo",name:"1 besan ladoo",v:[215,4,2,24]},{id:"lassi",name:"Sweet lassi",v:[235,12,0,38]},{id:"nariyal",name:"Nariyal paani",v:[55,2,3,11]}];
-const BOOSTS=[{id:"curdbowl",name:"Bowl of curd",v:[125,10,0,14],need:["Curd"]},{id:"scoop",name:"Protein powder in water",v:[120,24,0,3]},{id:"milkglass",name:"Glass of milk",v:[125,8,0,12],need:["Milk"]}];
+const BOOSTS=[{id:"curdbowl",name:"Bowl of curd",v:[125,10,0,14],need:["Curd"]},{id:"scoop",name:"Protein powder in water",v:[113,27,0,0]},{id:"milkglass",name:"Glass of milk",v:[125,8,0,12],need:["Milk"]}];
 const MENU={
  breakfast:["Breakfast",["alooparatha","poha","poori","idli","omelette","dahichura","kachori","dosa","sattuparatha"]],
  main:["Meals",["thali","dalchawal","paneernaan","vegbiryani","chickenbiryani","rajma","eggcurry","chicken","bhature","kadhibari","pavbhaji","litti","shaadi","eatout"]],
@@ -1069,7 +1070,7 @@ function dayAhead(i=S.who){const d=day(),p=S.people[i];let v=eaten(i);const add=
 function lightBy(i=S.who){const t=aim(i)[1],n=Math.round(t-dayAhead(i)[1]);return S.people[i].care||day().done[i].dinner||n<Math.max(10,t*.08)?0:n}
 // On a trip the full target is rarely realistic, so it is one gentle nudge a day
 const ROAD_PROTEIN=["boiledegg","curdbowl","milkglass","bhunachana","chaas"];
-function boosts(n){if(away())n=Math.min(n,15);const p=me(),had=day().log[S.who].map(e=>e.id),ids=away()?ROAD_PROTEIN:["boiledegg","edamame","paneerchaat","curdbowl","sattudrink","bhunachana","milkglass",...(p.breakfast==="shake"?["scoop"]:[])],d=daysBetween("2026-01-01",today());
+function boosts(n){if(away())n=Math.min(n,15);const p=me(),had=day().log[S.who].map(e=>e.id),ids=away()?ROAD_PROTEIN:["boiledegg","edamame","paneerchaat","curdbowl","sattudrink","bhunachana","milkglass",...((mixRows(bf(p))||[]).some(r=>r.x.id==="whey")?["scoop"]:[])],d=daysBetween("2026-01-01",today());
  const ok=id=>{const x=anyFood(id);return!had.includes(id)&&!S.hidden.includes(id)&&!(id==="curdbowl"&&p.snack==="yoghurt")&&(away()||!(id==="boiledegg"?["Eggs"]:x.need||[]).some(k=>S.out.includes(k)))};
  return ids.filter(ok).map((id,i)=>{const x=anyFood(id);return{x,s:Math.max(0,n-x.v[1])/n*2+x.v[0]/250+((d+i*3)%ids.length)/ids.length*.3}}).sort((a,b)=>a.s-b.s).slice(0,3).map(o=>o.x)}
 function proteinCard(){const n=lightBy();if(!n||(away()&&day().log[S.who].some(e=>ROAD_PROTEIN.includes(e.id))))return"";const o=boosts(n);if(!o.length)return"";
@@ -1247,7 +1248,7 @@ const tokens=q=>{const w=bareWords(q),n=w.length>1&&/^\d+$/.test(w[0])&&+w[0]<=1
 function fits(x,t){const a=bareWords(x.name).map(stem),b=[...bareWords(x.aka||AKA[x.id]||""),...bareWords(HINDI[x.id]||"")].map(stem);let s=0;
  for(const w of t){const near=(l,base)=>l.reduce((m,y)=>Math.min(m,y===w?base:y.startsWith(w)?base+.3:w.length>3&&slips(w,y.slice(0,w.length))<=(w.length>6?2:1)&&y[0]===w[0]?base+1.2:9),9),m=Math.min(near(a,0),near(b,.6));if(m>=9)return null;s+=m}
  const main=a.filter(y=>!SMALL.has(y)&&!SIZED.test(y));return s/t.length+(main[0]&&main[0].startsWith(t[0])?0:.25)+Math.max(0,main.length-t.length)*.05}
-function everyFood(){const seen=new Set();return[...savedFoods(),...EXTRAS,...FRUITS,...PARTS.filter(x=>!x.quiet),...EVERYDAY,...SNACKS,...BREAKFASTS,...COFFEE,...BOOSTS,...TRAVEL,...dishes()].filter(x=>!seen.has(x.id)&&seen.add(x.id))}
+function everyFood(){const seen=new Set();return[...savedFoods(),...EXTRAS,...FRUITS,...PARTS.filter(x=>!x.quiet),...EVERYDAY,...SNACKS,...BREAKFASTS.filter(b=>!(S.foods||{})[nameKey(b.name)]),...COFFEE,...BOOSTS,...TRAVEL,...dishes()].filter(x=>!seen.has(x.id)&&seen.add(x.id))}
 function search(q,list=everyFood(),max=6){const {t}=tokens(q);if(!t.length)return[];const l=byHabit(list).map((x,i)=>({x,s:fits(x,t),i})).filter(o=>o.s!==null).map(o=>({...o,s:o.s-(o.x.own?.4:0)})).sort((a,b)=>a.s-b.s||a.i-b.i);
  // Guesses at a misspelling only count when nothing matches as typed
  return l.filter(o=>l[0].s>=1||o.s<1.2).slice(0,max)}
@@ -1305,7 +1306,7 @@ let pickd=null;   // {x: the food, g: grams or ml, or k: how many serves}
 const sizes=x=>{const one=Math.round(x.one||0),s=[...new Set([x.g,x.whole,...(one?[one,one*2,...(one<60?[one*3]:[])]:x.u==="ml"?[200,250,375]:x.p[0]>=300?[20,30,50]:[50,100,200])].filter(Boolean).map(Math.round))];return s.slice(0,5).sort((a,b)=>a-b)};
 const usual=x=>x.g||x.one||x.whole||(x.u==="ml"?250:x.p[0]>=300?40:100);
 const amounts=()=>pickd.x.p?pickd.x.p.map(n=>Math.round(n*pickd.g/100)):mul(pickd.x.v,pickd.k);
-function choose(x){if(x.part)return openPlate([{x:partBy(x.id),g:usualOf(partBy(x.id))}]);const m=x.mix&&mixRows(x);if(m)return openPlate(m,x.name,x.id);pickd=x.p?{x,g:usual(x)}:{x,k:1};showSheet(howMuch)}
+function choose(x){if(x.part)return openPlate([{x:partBy(x.id),g:usualOf(partBy(x.id))}]);const m=x.mix&&mixRows(x);if(m)return openPlate(m,x.name,x.own?x.id:"");pickd=x.p?{x,g:usual(x)}:{x,k:1};showSheet(howMuch)}
 const total4=()=>fourTiles(amounts());
 const fourTiles=v=>{return`<div class="tiles">${[[fmt(v[0]),"calories"],[v[1]+" g","protein"],[v[2]+" g","fibre"],[v[3]+" g","carbs"]].map(t=>`<div><span class="num">${t[0]}</span>${t[1]}</div>`).join("")}</div>${over(v[0])?`<p class="err" style="margin:0">That's more than what's left today.</p>`:""}`};
 const howMuch=()=>{const {x}=pickd,say=pickd.k===undefined;
@@ -1412,7 +1413,8 @@ document.addEventListener("submit",e=>{const id=e.target.id;
 
 /* ---------- What can go on a plate. p is for 100 g, cooked and ready to eat. Figures: figures/work_out.py ---------- */
 // g: the amount to start with, cup: grams in a cup or bowl, one: grams in one piece, grain: what it looks like at the side,
-// say: other ways to type it, alt: the other food it is easily mixed up with, quiet: not listed on its own when searching
+// say: other ways to type it, alt: the other food it is easily mixed up with, quiet: not listed on its own when searching,
+// fat: a spoonful, left out of the plate's name and picture, drink: the picture is a glass, tsp: grams in a teaspoon
 const PARTS=[
  {id:"ricecup",name:"Cooked rice",short:"rice",p:[130,2.7,.4,28.2],g:150,cup:160,grain:"rice",say:"rice,white rice,basmati,basmati rice,plain rice,jeera rice,chawal,bhaat,bhat"},
  {id:"brownrice",name:"Cooked brown rice",short:"brown rice",p:[123,2.7,1.6,25.6],g:150,cup:160,grain:"rice",say:"brown rice,brown basmati"},
@@ -1440,9 +1442,15 @@ const PARTS=[
  {id:"cheese",name:"Cheese",p:[393,23.3,0,3.6],g:20,one:20,piece:["slice of cheese","slices of cheese"],unit:["slice","slices"],pic:"cheeseslice",quiet:1,say:"cheese,cheddar"},
  {id:"oil",name:"Oil",p:[884,0,0,0],g:4.5,one:4.5,piece:["tsp of oil","tsp of oil"],unit:["tsp","tsp"],fat:1,say:"oil,cooking oil,mustard oil,olive oil,tel"},
  {id:"ghee",name:"Ghee",p:[876,.3,0,0],g:4.5,one:4.5,piece:["tsp of ghee","tsp of ghee"],unit:["tsp","tsp"],fat:1,say:"ghee"},
- {id:"butter",name:"Butter",p:[717,.9,0,.1],g:5,one:5,piece:["tsp of butter","tsp of butter"],unit:["tsp","tsp"],fat:1,say:"butter,makhan"}];
+ {id:"butter",name:"Butter",p:[717,.9,0,.1],g:5,one:5,piece:["tsp of butter","tsp of butter"],unit:["tsp","tsp"],fat:1,say:"butter,makhan"},
+ // For breakfast. The whey is the label of True Protein WPI 90, Natural (unflavoured). Milk is for 100 ml
+ {id:"whey",name:"Whey protein",short:"whey",p:[375,89,0,1.2],g:30,tsp:2.5,pic:"scoop",drink:1,quiet:1,tip:"From the label of True Protein WPI 90, unflavoured. 30 g is 4 level tablespoons. The pack has no scoop, so weigh one of yours once.",say:"whey,whey protein,whey protein isolate,whey isolate,wpi,protein powder,whey powder"},
+ {id:"milk",name:"Milk, reduced fat",short:"milk",p:[52,3.4,0,4.9],g:300,u:"ml",cup:250,pic:"milkglass",drink:1,quiet:1,say:"milk,reduced fat milk,light milk,lite milk,doodh",alt:["fullmilk","Full cream?","Count it as full-cream milk"]},
+ {id:"fullmilk",name:"Milk, full cream",short:"full-cream milk",p:[63,3.2,0,4.9],g:300,u:"ml",cup:250,pic:"milkglass",drink:1,quiet:1,say:"full cream milk,whole milk,full fat milk",alt:["milk","Reduced fat?","Count it as reduced fat milk"]},
+ {id:"banana",name:"Banana",p:[89,1.1,2.6,22.8],g:118,one:118,piece:["banana","bananas"],quiet:1,say:"banana,kela"},
+ {id:"honey",name:"Honey",p:[304,.3,.2,82.4],g:7,one:7,piece:["tsp of honey","tsp of honey"],unit:["tsp","tsp"],fat:1,quiet:1,say:"honey,shahad"}];
 PARTS.forEach(x=>{x.part=1;x.aka=x.say.replace(/,/g," ");x.v=x.p.map(n=>Math.round(n*x.g/100))});
-const SUGGEST=["ricecup","roti","paneer","dal","sabzi","curd","oil","ghee","egg","saladbowl","beancurry","potatoboiled"];
+const SUGGEST=["ricecup","roti","paneer","dal","sabzi","curd","oil","ghee","egg","saladbowl","beancurry","potatoboiled"],MORNING=["banana","milk","whey","honey","curd","breadslice","egg","butter"];
 
 const partBy=id=>PARTS.find(x=>x.id===id);
 const partPic=x=>x.part?x.pic||x.id:face(x.id);
@@ -1458,31 +1466,44 @@ const sumUp=rows=>[0,1,2,3].map(i=>Math.round(rows.reduce((a,r)=>a+r.x.p[i]*r.g/
 /* ---------- A saved plate ---------- */
 const four=a=>Array.isArray(a)&&a.length===4&&a.every(n=>Number.isFinite(n)&&n>=0);
 // What's on it for this person, or for whoever has had it. null if something on it isn't known here
-function mixRows(f){const m=f&&f.mix&&(f.mix[S.who]||f.mix[0]||f.mix[1]);if(!Array.isArray(m)||!m.length)return null;
+function mixRows(f,who=S.who){const m=f&&f.mix&&(f.mix[who]||f.mix[0]||f.mix[1]);if(!Array.isArray(m)||!m.length)return null;
  const l=m.map(r=>{if(!Array.isArray(r))return null;const [id,g,o]=r,x=partBy(id)||(o&&four(o.p)&&o.name?{id:String(id),name:String(o.name).slice(0,60),p:o.p,u:o.u==="ml"?"ml":"g"}:null);return x&&g>0&&g<=3000?{x,g:+g}:null});return l.includes(null)?null:l}
 // "Paneer with rice", "Dal and sabzi with rotis"
 function callIt(rows){const solid=rows.filter(r=>!r.x.fat),l=[...(solid.length?solid:rows)].sort((a,b)=>b.x.p[0]*b.g-a.x.p[0]*a.g),say=r=>r.x.part?r.x.short||r.x.name.toLowerCase():r.x.name,main=l.filter(r=>!r.x.grain).map(say),side=l.filter(r=>r.x.grain).map(say),join=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a.at(-1);
  const all=main.length&&side.length?join(main)+" with "+join(side):main.length+side.length===2?[...main,...side].join(" with "):join([...main,...side]),first=main.length&&side.length?`${main[0]} with ${side[0]}`:l.length?say(l[0]):"";
  return big(all.length<=40?all:(first+" and more").slice(0,40))}
 // Its picture: the main food in the bowl, with rice, roti or curd beside it
-function pictureOf(rows){const l=[...rows].sort((a,b)=>b.x.p[0]*b.g-a.x.p[0]*a.g),main=l.find(r=>!r.x.grain&&!r.x.fat&&r.x.id!=="curd")||l.find(r=>!r.x.fat)||l[0],g=l.find(r=>r!==main&&r.x.grain),side=g?g.x.grain==="rice"?"rice":"roti":l.some(r=>r!==main&&r.x.id==="curd")?"curd":"plain";return partPic(main.x).split("+")[0]+"+"+side}
+function pictureOf(rows){const dr=rows.filter(r=>r.x.drink);if(dr.length&&!rows.some(r=>r.x.grain))return rows.length>1?"shake":dr[0].x.pic;
+ const l=[...rows].sort((a,b)=>b.x.p[0]*b.g-a.x.p[0]*a.g),main=l.find(r=>!r.x.grain&&!r.x.fat&&r.x.id!=="curd")||l.find(r=>!r.x.fat)||l[0],g=l.find(r=>r!==main&&r.x.grain),side=g?g.x.grain==="rice"?"rice":"roti":l.some(r=>r!==main&&r.x.id==="curd")?"curd":"plain";return partPic(main.x).split("+")[0]+"+"+side}
 function keepPlate(rows,name){const old=(S.foods||{})[nameKey(name)],mix={...(old&&old.mix||{}),[S.who]:rows.map(({x,g})=>x.part?[x.id,g]:[x.id,g,{name:x.name,p:x.p,u:x.u}])};return keep({name,v:sumUp(rows),mix,src:"plate",pic:pictureOf(rows)})}
 // Adds it to today. One food on its own is just that food. Two or more are saved as a plate
 function eatPlate(rows,name){eat.b=snap();rows.forEach(r=>{if(r.x.part)(S.usual=S.usual||{})[r.x.id]=r.g});
  if(rows.length===1&&!name){const [{x,g}]=rows;return eat({id:x.id,name:sayPart(x,g),v:sumUp(rows)})}
  const n=name||callIt(rows);eat({id:keepPlate(rows,n),name:n,v:sumUp(rows)})}
 
+/* ---------- The usual breakfast ---------- */
+// Saves it, and corrects today's breakfast if the old one was already ticked
+function saveBreakfast(rows,name){const b=snap(),p=me(),n=name||callIt(rows),v=sumUp(rows),e=day().log[S.who].find(x=>x.meal==="breakfast"&&x.id===p.breakfast);
+ rows.forEach(r=>{if(r.x.part)(S.usual=S.usual||{})[r.x.id]=r.g});p.breakfast=keepPlate(rows,n);if(e)Object.assign(e,{id:p.breakfast,name:n,v});
+ shut();buzz();toast(`Saved: ${fmt(v[0])} calories, ${v[1]} g protein`,b,e?"Today's breakfast is corrected too.":"This is now your usual breakfast.")}
+// What the breakfast list offers: a plate of the same name takes the place of the one that came with the app
+const mornings=p=>[...BREAKFASTS.filter(b=>b.id===p.breakfast||!(S.foods||{})[nameKey(b.name)]),...savedFoods().filter(f=>f.mix)].map(b=>[esc(b.id),esc(b.name)]);
+const myShake=()=>{const f=bf(me());return face(f.id)==="shake"?{...f,id:"shake"}:food("shake")};
+
 /* ---------- Reading "100g rice and 200g paneer" ---------- */
 const FILLER=new Set("a an and of the with some in or my i we had have ate for on top plus cooked boiled steamed grilled plain fresh home homemade made around about approx approximately roughly nearly maybe may be like just only little bit also then today it was full small large big medium".split(" "));
 const UNITS={g:"g",gm:"g",gms:"g",gr:"g",gram:"g",grams:"g",grm:"g",ml:"g",kg:"kg",cup:"cup",cups:"cup",bowl:"cup",bowls:"cup",katori:"cup",katoris:"cup",plate:"cup",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",piece:"one",pieces:"one",slice:"one",slices:"one"};
+// Scoops come in every size, so the number of scoops is never turned into grams. The card asks instead
+const SCOOP=/^scoops?$/,spoonOf=x=>x.tsp||(x.unit&&x.unit[0]==="tsp"?x.one:5);
 const COUNTS={half:.5,one:1,two:2,three:3,four:4,five:5,six:6};
 // Saved foods can go on a plate too, when their figures for 100 g are known
 const weighable=()=>[...PARTS,...savedFoods().filter(f=>f.p&&!f.mix)];
 const phrases=()=>weighable().flatMap(x=>(x.part?x.say.split(","):[bareWords(x.name).filter(w=>!SMALL.has(w)).join(" ")]).filter(Boolean).map(s=>({x,w:s.split(" ").map(stem)}))).sort((a,b)=>b.w.length-a.w.length);
 const alike=(a,b)=>a===b||(b.length>4&&a[0]===b[0]&&slips(a,b)<2);
-const gramsIn=(x,a)=>clamp(Math.round((a.u==="g"?a.n:a.u==="kg"?a.n*1000:a.u==="cup"?a.n*(x.cup||150):a.u==="tsp"?a.n*(x.fat?x.one:5):a.u==="tbsp"?a.n*(x.fat?x.one*3:15):x.one&&(a.u==="one"||a.n<=12)?a.n*x.one:a.n>=15?a.n:a.n*x.g)*10)/10,1,2000);
+const gramsIn=(x,a)=>clamp(Math.round((a.u==="g"?a.n:a.u==="kg"?a.n*1000:a.u==="cup"?a.n*(x.cup||150):a.u==="tsp"?a.n*spoonOf(x):a.u==="tbsp"?a.n*spoonOf(x)*3:x.one&&(a.u==="one"||a.n<=12)?a.n*x.one:a.n>=15?a.n:a.n*x.g)*10)/10,1,2000);
 function readPlate(q){const w=String(q).toLowerCase().replace(/½/g," 0.5 ").match(/\d*[.,]?\d+|[a-z\u0900-\u097f]+/g)||[],book=phrases(),seq=[],unknown=[];
  for(let i=0;i<w.length;){const n=/\d/.test(w[i])?readNum(w[i]):COUNTS[w[i]];
+  if(n&&SCOOP.test(w[i+1]||"")){i+=2;continue}
   if(n){const j=w[i+1]==="a"?i+2:i+1,u=UNITS[w[j]];seq.push({n,u});i=u?j+1:i+1;continue}
   const hit=book.find(b=>b.w.every((y,j)=>w[i+j]&&alike(stem(w[i+j]),y)));
   if(hit){seq.push({x:hit.x});i+=hit.w.length;continue}
@@ -1491,35 +1512,36 @@ function readPlate(q){const w=String(q).toLowerCase().replace(/½/g," 0.5 ").mat
  const ahead=seq.length&&(!seq[0].x||!!seq.at(-1).x);seq.forEach((s,i)=>{if(s.x)return;const t=(ahead?[i+1,i-1]:[i-1,i+1]).find(j=>seq[j]&&seq[j].x&&!seq[j].a);if(t!==undefined)seq[t].a=s});
  const rows=[];let given=true;seq.filter(s=>s.x).forEach(s=>{const g=s.a?gramsIn(s.x,s.a):usualOf(s.x),was=rows.find(r=>r.x.id===s.x.id);if(!s.a)given=false;if(was)was.g+=g;else rows.push({x:s.x,g})});
  return{rows,given:given&&rows.length>0,unknown}}
-// Only when every word is understood, and it is more than one food or says how much
-const plateIn=q=>{const r=readPlate(q);return r.rows.length&&!r.unknown.length&&(r.rows.length>1||r.given)?r:null};
+// Only when every word is understood, and it is more than one food or says how much. Whole pieces of fruit are in the list already
+const plateIn=q=>{const r=readPlate(q),[a]=r.rows;return a&&!r.unknown.length&&(r.rows.length>1||(r.given&&!(FRUITS.some(f=>f.id===a.x.id)&&a.g%a.x.one===0)))?r:null};
 function plateHit(q){const r=plateIn(q);if(!r)return null;const {rows,given}=r,one=rows.length===1,name=one?sayPart(rows[0].x,rows[0].g):callIt(rows);
  if(!given&&savedFoods().some(f=>f.mix&&f.name===name))return null;
  return{given,html:`<h3>${one?"In grams":"Your plate"}</h3><div class="hit"><button class="tap" data-a="${given?"plateEat":"plateOpen"}">${pic(pictureOf(rows))}<span><b>${esc(name)}</b>${numbers(sumUp(rows))}${one?"":`<small>${esc(rows.map(r=>sayShort(r.x,r.g)).join(", "))}${given?"":". Tap to set yours."}</small>`}</span></button><button class="link" data-a="plateOpen" aria-label="Change the amounts">Amount</button></div>`}}
 
 /* ---------- The card ---------- */
-let dishUp={rows:[],name:"",find:"",own:""};
+let dishUp={rows:[],name:"",find:"",own:"",bf:false};   // bf: the card is setting the usual breakfast
 const unitOf=(x,g)=>x.one&&x.piece?(x.unit||x.piece)[g>x.one?1:0]:x.u||"g",amtOf=(x,g)=>x.one&&x.piece?Math.round(g/x.one*10)/10:Math.round(g);
-const plateName=()=>dishUp.name||(dishUp.rows.length>1?callIt(dishUp.rows):"");
-function openPlate(rows,name="",own=""){dishUp={rows:rows.map(r=>({...r})),name,find:"",own};showSheet(plateSheet)}
-const partChips=()=>{const q=dishUp.find.trim(),on=dishUp.rows.map(r=>r.x.id),l=(q?search(q,weighable(),8).map(o=>o.x):SUGGEST.map(partBy)).filter(x=>!on.includes(x.id)).slice(0,q?8:7);
+const plateName=()=>dishUp.name||(dishUp.rows.length>1||(dishUp.bf&&dishUp.rows.length)?callIt(dishUp.rows):"");
+function openPlate(rows,name="",own="",bf=false){dishUp={rows:rows.map(r=>({...r})),name,find:"",own,bf};showSheet(plateSheet)}
+const partChips=()=>{const q=dishUp.find.trim(),on=dishUp.rows.map(r=>r.x.id),l=(q?search(q,weighable(),8).map(o=>o.x):(dishUp.bf?MORNING:SUGGEST).map(partBy)).filter(x=>!on.includes(x.id)).slice(0,q?8:7);
  return l.length?l.map(x=>`<button type="button" class="chip" data-a="partIn" data-id="${esc(x.id)}">+ ${esc(x.name)}</button>`).join(""):q?`<p class="soft">I don't have that one here. Find it with the search box and add it once. After that it shows up here too.</p>`:""};
 const plateTot=()=>dishUp.rows.length?fourTiles(sumUp(dishUp.rows)):`<p class="soft hint">Tap what's on your plate, then set the grams.</p>`;
-const plateSheet=()=>{const {rows,own}=dishUp;return`<form class="sh" id="plateForm" novalidate>${title(rows.length>1?"Your plate":rows.length?"How much?":"Make your own plate")}
+const plateSheet=()=>{const {rows,own,bf}=dishUp;return`<form class="sh" id="plateForm" novalidate>${title(bf?"Your usual breakfast":rows.length>1?"Your plate":rows.length?"How much?":"Make your own plate")}
  <div class="parts">${rows.map(({x,g},i)=>`<div class="part">${pic(partPic(x))}<span><b>${esc(x.name)}</b><small><span id="pc${i}">${fmt(sumUp([{x,g}])[0])}</span> calories</small><button type="button" class="link" data-a="partOut" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></span>
   <button type="button" class="x" data-a="partStep" data-i="${i}" data-d="-1" aria-label="Less ${esc(x.name)}">−</button><label class="amt"><input id="pg${i}" data-part="${i}" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" value="${amtOf(x,g)}" aria-label="${esc(x.name)}, how much"><small id="pu${i}">${unitOf(x,g)}</small></label><button type="button" class="x" data-a="partStep" data-i="${i}" data-d="1" aria-label="More ${esc(x.name)}">+</button>
-  ${x.alt&&!rows.some(r=>r.x.id===x.alt[0])?`<p class="soft">${x.alt[1]} <button type="button" class="link" data-a="partAlt" data-i="${i}">${x.alt[2]}</button></p>`:""}</div>`).join("")}</div>
+  ${x.alt&&!rows.some(r=>r.x.id===x.alt[0])?`<p class="soft">${x.alt[1]} <button type="button" class="link" data-a="partAlt" data-i="${i}">${x.alt[2]}</button></p>`:""}${x.tip?`<p class="soft">${x.tip}</p>`:""}</div>`).join("")}</div>
  <div id="sum" aria-live="polite">${plateTot()}</div>
- ${rows.length?`<button class="btn full" style="margin-top:14px">${ic("check")}Add it</button><p class="err" id="plateErr" role="alert"></p>`:""}
- <label for="pFind">${rows.length?"Anything else on the plate?":"What's on it?"}</label><input id="pFind" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" placeholder="Dal, curd, oil…" value="${esc(dishUp.find)}"><div class="row" id="pChips" style="margin-top:10px">${partChips()}</div>
- ${rows.length>1?`<label for="pName">Save it as</label><input id="pName" maxlength="40" autocomplete="off" value="${esc(plateName())}">`:""}
- <p class="soft" style="margin-top:14px">Weights are for cooked food. If you cooked with oil or ghee, add a teaspoon. These are estimates.${rows.length>1?` Next time this plate is one tap${window.PHONE&&PHONE.sharing()?", on both phones":""}.`:""}</p>
- ${own?`<button type="button" class="link" data-a="forget" data-id="${esc(own)}">Forget this plate</button>`:""}<button type="button" class="link" ${own?`style="margin-left:18px"`:""} data-a="seekBack">Back to search</button></form>`};
+ ${rows.length?`<button class="btn full" style="margin-top:14px">${ic("check")}${bf?"Save it":"Add it"}</button><p class="err" id="plateErr" role="alert"></p>`:""}
+ <label for="pFind">${bf?rows.length?"Anything else in it?":"What do you have?":rows.length?"Anything else on the plate?":"What's on it?"}</label><input id="pFind" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" placeholder="${bf?"Banana, milk, toast…":"Dal, curd, oil…"}" value="${esc(dishUp.find)}"><div class="row" id="pChips" style="margin-top:10px">${partChips()}</div>
+ ${rows.length>1||(bf&&rows.length)?`<label for="pName">Save it as</label><input id="pName" maxlength="40" autocomplete="off" value="${esc(plateName())}">`:""}
+ <p class="soft" style="margin-top:14px">${bf?"Once saved, one tap adds it each morning, and your dinner portions adjust to fit. These are estimates.</p>":`Weights are for cooked food. If you cooked with oil or ghee, add a teaspoon. These are estimates.${rows.length>1?` Next time this plate is one tap${window.PHONE&&PHONE.sharing()?", on both phones":""}.`:""}</p>`}
+ ${bf?me().breakfast==="shake"?`<button type="button" class="link" data-a="snack" data-id="shake" data-m="breakfast">How to make it</button>`:"":`${own&&!S.people.some(p=>p.breakfast===own)?`<button type="button" class="link" data-a="forget" data-id="${esc(own)}">Forget this plate</button>`:""}<button type="button" class="link" ${own?`style="margin-left:18px"`:""} data-a="seekBack">Back to search</button>`}</form>`};
 // Draws the card again without jumping to the top
 function rePlate(){const y=sheet.scrollTop;sheet.innerHTML=plateSheet();sheet.scrollTop=y;after()}
 // Only the numbers, so typing isn't interrupted
 function plateNums(i,typing){const {x,g}=dishUp.rows[i];$("#pc"+i).textContent=fmt(sumUp([{x,g}])[0]);$("#pu"+i).textContent=unitOf(x,g);if(!typing)$("#pg"+i).value=amtOf(x,g);$("#sum").innerHTML=plateTot();const e=$("#plateErr");if(e)e.textContent=""}
 const PLATE_ACT={
+ bfEdit:()=>{const f=bf(me()),r=mixRows(f);openPlate(r||[],r?f.name:"","",true);return 1},
  plateNew:()=>{openPlate(readPlate(seek.q).rows);return 1},
  plateOpen:()=>{openPlate(readPlate(seek.q).rows);return 1},
  plateEat:()=>{const r=plateIn(seek.q);if(r)eatPlate(r.rows,"")},
@@ -1536,7 +1558,7 @@ document.addEventListener("focusin",e=>{if(e.target.dataset&&e.target.dataset.pa
 document.addEventListener("submit",e=>{if(e.target.id!=="plateForm")return;
  if(document.activeElement&&document.activeElement.id==="pFind"){const c=$("#pChips [data-a=partIn]");if(dishUp.find.trim()&&c)PLATE_ACT.partIn(c.dataset);return}
  const rows=dishUp.rows.filter(r=>r.g>0);if(!rows.length){$("#plateErr").textContent="Type how much you had.";return}
- eatPlate(rows,rows.length>1?plain(dishUp.name,40):"");draw()});
+ if(dishUp.bf)saveBreakfast(rows,plain(dishUp.name,40));else eatPlate(rows,rows.length>1?plain(dishUp.name,40):"");draw()});
 
 "use strict";
 const $=q=>document.querySelector(q);
@@ -1578,7 +1600,8 @@ function sample(){ // Two made-up people with three weeks of history
   all().forEach(i=>{const p=S.people[i];put(i,"breakfast",bf(p),1,k);put(i,"lunch",dish(lu),portion(i,dish(lu)),k);put(i,"dinner",dish(ck),portion(i,dish(ck)),k);
    if(r()<.75)put(i,"",EXTRAS[0],1,k);if(r()<.7)put(i,"snack",SNACKS[(d+20+i*3)%SNACKS.length],1,k);else if(r()<.5)put(i,"snack",EXTRAS[4],1,k);if(d===-3)put(i,"",EXTRAS[6],1,k);x.move[i]=[0,20,0,30,0,25][(d+20+i)%6]})}}
 function load(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&x.people){S=x;S.hour=S.sample?S.hour:null;return}}catch(e){/* nothing saved yet */}sample()}
-const bf=p=>BREAKFASTS.find(b=>b.id===p.breakfast)||BREAKFASTS[0];
+// One from the list, or one they made themselves, in their own amounts
+const bf=p=>{const f=BREAKFASTS.find(b=>b.id===p.breakfast);if(f)return f;const own=(S.foods||{})[p.breakfast],r=own&&mixRows(own,S.people.indexOf(p));return own?{...own,id:p.breakfast,v:r?sumUp(r):own.v}:BREAKFASTS[0]};
 // Each entry has its own name (u), so two phones can add to one day. A meal's name is the meal, so it can't be counted twice
 const uniq=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function put(i,meal,food,k,key=today()){const d=day(key),u=meal&&!d.log[i].some(e=>e.meal===meal)?meal:uniq();d.log[i].push({id:food.id,name:food.name,v:mul(food.v,k),meal,u,t:Date.now()});if(meal)d.done[i][meal]=true}
@@ -1634,8 +1657,9 @@ function hero(){
  else if(m&&m!=="snack"){const f=m==="breakfast"?bf(me()):m==="lunch"?lunchDish():tonight();
   const both=S.people.length>1&&m!=="breakfast"&&S.people.some((_,i)=>i!==S.who&&!away(i)&&!d.done[i][m]);
   top=`${hi}${n}. ${mealLine(m,f)}`;
-  if(f){img=name=f.id;title=esc(full(f));sub=m==="breakfast"?`About ${fmt(f.v[0])} calories, ${f.v[1]} g protein`:`${PT[portion(S.who,f)]}${m==="lunch"?" from last night":`, ready in ${takes(f)}`}`;
-   btns=`<button class="btn" data-a="ate" data-m="${m}" data-both="${both?1:""}">${ic("check")}${both?"We both had this":"I had this"}</button>${both?`<button class="btn glass" data-a="ate" data-m="${m}">Just me</button>`:""}<button class="btn glass" data-a="extra" data-m="${m}">Something else</button>${m==="breakfast"?`<button class="btn glass" data-a="snack" data-id="${f.id}" data-m="breakfast">How to make it</button>`:""}<button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}
+  const inIt=m==="breakfast"&&mixRows(f);
+   if(f){img=name=face(f.id);title=esc(full(f));sub=m==="breakfast"?`About ${fmt(f.v[0])} calories, ${f.v[1]} g protein${inIt?`<br>${esc(inIt.slice(0,5).map(r=>sayShort(r.x,r.g)).join(", "))}`:""}`:`${PT[portion(S.who,f)]}${m==="lunch"?" from last night":`, ready in ${takes(f)}`}`;
+   btns=`<button class="btn" data-a="ate" data-m="${m}" data-both="${both?1:""}">${ic("check")}${both?"We both had this":"I had this"}</button>${both?`<button class="btn glass" data-a="ate" data-m="${m}">Just me</button>`:""}<button class="btn glass" data-a="extra" data-m="${m}">Something else</button>${inIt?`<button class="btn glass" data-a="bfEdit">Change amounts</button>`:m==="breakfast"?`<button class="btn glass" data-a="snack" data-id="${f.id}" data-m="breakfast">How to make it</button>`:""}<button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}
   else{img="eatout";title=m==="lunch"?"Nothing was cooked last night":"Nothing fits what's at home";sub="Tell me what you had instead.";btns=`<button class="btn" data-a="extra" data-m="${m}">Add what I ate</button><button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}}
  else if(d.done[S.who].dinner){const c=dish(d.cook);img=c?c.id:"yoghurt";top=`${hi}${n}`;title="That's all your meals";sub=closing();btns=c?`<button class="btn glass" data-a="recipe" data-id="${c.id}">Tomorrow's lunch: ${esc(c.name)}</button>`:""}
  else{const t=tonight();img=name=t?t.id:"nuts";top=`${hi}${n}. For dinner tonight`;title=t?esc(full(t)):"Nothing fits what's at home";sub=t?`Ready in ${takes(t)}. ${reason(t)}.${t.soak?` Soak the dal ${t.soak} before you cook.`:""}`:"Tap below and tell me what you have.";btns=t?`<button class="btn" data-a="recipe" data-id="${t.id}">See the recipe</button><button class="btn glass" data-a="another">Show another</button>`:`<button class="btn" data-a="kitchen">What's at home</button>`}
@@ -1715,7 +1739,7 @@ function weekCard(){const t=targets(me()).v,wk=lastWeek().filter(d=>d.v),n=wk.le
 /* ---------- Sheets that slide up ---------- */
 const sheet=$("#sheet");let view=null,W0=0;
 function showSheet(html){view=html;sheet.innerHTML=html();if(!sheet.open)sheet.showModal();sheet.scrollTop=0;after()}
-const shut=()=>{view=null;if(sheet.open)sheet.close()};
+const shut=()=>{view=null;letSleep();if(sheet.open)sheet.close()};
 const title=t=>`<div class="between"><h2>${t}</h2><button class="x" data-a="close" aria-label="Close">${ic("x")}</button></div>`;
 const recipe=id=>()=>{const d=dish(id);if(!d)return`<div class="sh">${title("That meal isn't here any more")}</div>`;const on=tonight()&&tonight().id===id,ck=day().cook;
  return`<div class="cover">${pic(id)}<button class="x" data-a="close" aria-label="Close">${ic("x")}</button><div class="cap">${hindi(id)}<h2 style="font-size:30px">${full(d)}</h2><span class="facts"><span>${takes(d)}</span>${d.soak?`<span>Soak ${d.soak} first</span>`:""}<span>Dinner, plus tomorrow's lunch</span></span></div></div><div class="sh">${d.about?`<p style="margin-bottom:14px">${d.from?`<b>${REGIONS[d.from]}.</b> `:""}${d.about}</p>`:""}
@@ -1775,7 +1799,7 @@ const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act
  <label for="f-act">A normal day</label><select id="f-act">${opt([[1.2,"Mostly sitting"],[1.375,"Some walking"],[1.55,"On my feet, or exercise 3 to 5 days"],[1.725,"Hard exercise most days"]],p.act)}</select>
  <label for="f-burn">Calories your watch says you burn a day, if you have one</label><input id="f-burn" inputmode="numeric" autocomplete="off" placeholder="Leave empty to use a formula" value="${p.burn||""}"><p class="soft" style="margin-top:5px">Use the monthly average for the whole day, not just workouts.</p>
  <label for="f-pace">Pace</label><select id="f-pace">${opt([[.25,"Gentle: up to 0.25 kg a week"],[.5,"Steady: up to 0.5 kg a week"],[.75,"Faster: up to 0.75 kg a week"]],p.pace)}</select>
- <label for="f-bf">Usual breakfast</label><select id="f-bf">${opt(BREAKFASTS.map(b=>[b.id,b.name]),p.breakfast)}</select>
+ <label for="f-bf">Usual breakfast</label><select id="f-bf">${opt(setup?BREAKFASTS.map(b=>[b.id,b.name]):mornings(p),p.breakfast)}</select>${!setup&&i===S.who?`<button type="button" class="link" data-a="bfEdit">${mixRows(bf(p))?"Change the amounts in it":"Make your own, in grams"}</button>`:""}
  <label for="f-snack">Usual evening snack</label><select id="f-snack">${opt([["","Something different each day"],...SNACKS.map(s=>[s.id,`${s.name}, ${s.mins} min`])],p.snack||"")}</select>
  <label for="f-scale">Ask me to weigh in</label><select id="f-scale">${opt([[1,"Every morning"],[7,"Once a week"],[0,"Don't ask"]],scaleDays(p))}</select>
  <label class="check"><input type="checkbox" id="f-care" ${p.care?"checked":""}><span>I'm pregnant or breastfeeding, have a health condition, or have had an eating disorder. (I won't suggest eating less.)</span></label>
