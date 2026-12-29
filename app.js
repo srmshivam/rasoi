@@ -1891,7 +1891,10 @@ function draw(){shown=moment();
 // The address of the shared database, from the Firebase console (Project settings, Your apps).
 // These values are public by design: they only say which project to use. The rules decide who gets in.
 // Never put an email address, a password or a service account key here. null means sharing is off.
-const CLOUD={apiKey:"AIzaSyAXswzIQmES2Y8fm_y9Qz-AOXPSWITVoJw",authDomain:"rasoi-kitchen-da57b.firebaseapp.com",projectId:"rasoi-kitchen-da57b",appId:"1:897291743879:web:ea3927dd2264a816c47e22"};
+const CLOUD={apiKey:"AIzaSyAXswzIQmES2Y8fm_y9Qz-AOXPSWITVoJw",authDomain:"rasoi-kitchen-da57b.firebaseapp.com",projectId:"rasoi-kitchen-da57b",messagingSenderId:"897291743879",appId:"1:897291743879:web:ea3927dd2264a816c47e22"};
+// The public half of the pair that reminders use (Firebase console, Project settings, Cloud Messaging, Web Push certificates).
+// It's made to be seen. Google keeps the private half. null means the app shows nothing about reminders.
+const PUSHKEY="BEzUwR7ML0bCzqZA7iQdaALO8Hyk5yjmP3NEViO-uC-cHXbnvEd0BqjQMwCXYhQKRejpqRzxa6Ss1aB1CQ4AohA";
 
 "use strict";
 // Keeps two phones the same. Only the small pieces that changed are sent, so two people can use the app
@@ -1949,13 +1952,59 @@ async function firebase(config){
  const [A,U,F]=await Promise.all(["app","auth","firestore"].map(n=>import(SDK+n+".js"))),app=A.initializeApp(config),auth=U.getAuth(app);
  const fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
  const real=x=>x===DEL?F.deleteField():isMap(x)?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,real(v)])):x;
- return{onUser:fn=>U.onAuthStateChanged(auth,u=>fn(u?{email:u.email}:null)),signIn:()=>{const g=new U.GoogleAuthProvider();g.setCustomParameters({prompt:"select_account"});return U.signInWithPopup(auth,g)},signOut:()=>U.signOut(auth),
+ return{bell:bellFor(app),onUser:fn=>U.onAuthStateChanged(auth,u=>fn(u?{email:u.email}:null)),signIn:()=>{const g=new U.GoogleAuthProvider();g.setCustomParameters({prompt:"select_account"});return U.signInWithPopup(auth,g)},signOut:()=>U.signOut(auth),
   merge:(path,x)=>F.setDoc(F.doc(fs,path),real(x),{merge:true}),
   // onList gets [path, data] pairs. onReady is called once everything has come from the database itself, not this phone's copy
   listen(from,onList,onFail,onReady){const o={includeMetadataChanges:true},got=new Set(),fresh=(n,s)=>{if(!s.metadata.fromCache){got.add(n);if(got.size===3&&onReady){const f=onReady;onReady=null;f()}}};
    const many=(name,q)=>F.onSnapshot(q,o,s=>{const l=s.docChanges().filter(c=>c.type!=="removed").map(c=>[name+"/"+c.doc.id,c.doc.data()]);if(l.length)onList(l);fresh(name,s)},onFail);
    const stops=[F.onSnapshot(F.doc(fs,"home/main"),o,s=>{if(s.exists())onList([["home/main",s.data()]]);fresh("home",s)},onFail),many("people",F.collection(fs,"people")),many("days",F.query(F.collection(fs,"days"),F.where("key",">=",from)))];
    return()=>stops.forEach(f=>f())}}}
+
+"use strict";
+// Meal reminders that arrive while Rasoi is closed.
+// The phone signs up with Google's free messaging service, then leaves a note in the shared kitchen at phones/<id>:
+// whose phone it is, its time zone, and where to send. ../reminders does the sending, and GitHub runs it twice an hour.
+ART.clock=`<path d="M13 41l-4 4M35 41l4 4" stroke="#7a3d16" stroke-width="3.500" stroke-linecap="round"/><path d="M5 15a7.500 7.500 0 0 1 11-9zM43 15a7.500 7.500 0 0 0-11-9z" fill="#ea5f1c"/><circle cx="24" cy="26" r="18" fill="#f5a81c"/><circle cx="24" cy="26" r="13.500" fill="#fff8e3"/><path d="M24 17.500V26l6 4" fill="none" stroke="#7a1022" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const REMIND_WHEN="Breakfast at 7:30 am, lunch at 1 pm and dinner at 8:30 pm, plus a look at your week on Sundays at 6 pm";
+
+// The real thing. Tests use a pretend one
+function bellFor(app){let M=null,m=null;const sw=()=>navigator.serviceWorker.ready;
+ return{key:!!PUSHKEY,ready:()=>"Notification"in window&&"PushManager"in window&&"serviceWorker"in navigator,state:()=>Notification.permission,ask:()=>Notification.requestPermission(),
+  async on(fn){M=M||await import(SDK+"messaging.js");m=m||M.getMessaging(app);M.onRegistered(m,fn);await M.register(m,{vapidKey:PUSHKEY,serviceWorkerRegistration:await sw()})},
+  async off(){if(m)return M.unregister(m);const s=await(await sw()).pushManager.getSubscription();if(s)await s.unsubscribe()},
+  async clear(){(await(await sw()).getNotifications()).forEach(n=>n.close())}}}
+
+const hasBell=()=>!!(api&&api.bell&&api.bell.key),canRemind=()=>hasBell()&&api.bell.ready()&&share.on&&!!user;
+const remindersOn=()=>!!share.remind&&canRemind()&&api.bell.state()==="granted";
+// Tells the sender about this phone, and only when something changed: a new address, a trip to another time zone, a different person
+function tellSender(){if(!remindersOn()||!share.fid||!liveNow||S.sample)return;
+ if(!share.phone)setShare({phone:"ph"+Math.random().toString(36).slice(2,12)});
+ const p=S.people[share.who],x={on:true,who:share.who,fid:share.fid,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,plain:!!(p&&p.care)},now=JSON.stringify(x);
+ if(now===share.told)return;setShare({told:now});api.merge("phones/"+share.phone,{...x,at:Date.now()}).catch(()=>setShare({told:""}))}
+// Once each time the app opens: the address can change, and signing up again is how it stays right
+let rung=false;const signUp=()=>api.bell.on(id=>{setShare({fid:String(id)});tellSender()});
+function keepReminders(){if(!hasBell())return;if(remindersOn()&&!rung){rung=true;signUp().catch(()=>{rung=false})}tellSender()}
+// Waits a moment for the note to change, so signing out straight afterwards doesn't leave the reminders running
+function stopReminders(){if(!share.remind)return Promise.resolve();const id=share.phone;setShare({remind:false,told:"",fid:""});rung=false;
+ const said=id&&api?api.merge("phones/"+id,{on:false,fid:""}):Promise.resolve();
+ return Promise.race([Promise.allSettled([said,hasBell()&&api.bell.ready()?api.bell.off():null]),new Promise(r=>setTimeout(r,3000))])}
+const clearReminders=()=>{if(hasBell()&&api.bell.ready()&&!document.hidden)api.bell.clear().catch(()=>{})};
+document.addEventListener("visibilitychange",clearReminders);
+
+const remindRow=()=>canRemind()&&!share.remind&&!share.noremind&&api.bell.state()!=="denied"?["clock","Want a nudge at mealtimes?","Only for meals you haven't added",["remindOn","Turn on"],"remindNo"]:null;
+function reminderCard(){if(!hasBell())return"";const box=(head,text,btn="")=>`<div class="sec"><h2>Reminders</h2></div><div class="card" style="margin-top:0" id="reminders"><h3>${head}</h3><p class="soft" style="margin:4px 0 ${btn?12:0}px">${text}</p>${btn}</div>`;
+ if(!api.bell.ready())return box("Meal reminders","They can't show here. On an iPhone, add Rasoi to your Home Screen, then open it from there.");
+ if(!canRemind())return box("Meal reminders","Turn on sharing first. That's how I can tell which meals you've already added.");
+ if(api.bell.state()==="denied")return box("Your phone is blocking reminders","On Android, hold the Rasoi icon, tap App info, then Notifications, and allow them. On an iPhone, go to Settings, then Notifications, then Rasoi.");
+ if(remindersOn())return box("Reminders are on",`${REMIND_WHEN}. You won't get one for a meal you've already added. They can be a few minutes late.`,`<button type="button" class="link" data-a="remindOff">Turn off on this phone</button>`);
+ return box("Meal reminders",`${REMIND_WHEN}. Only for meals you haven't added yet.`,`<button type="button" class="btn full" data-a="remindOn">Turn on reminders</button>`)}
+
+const REMIND_ACT={
+ // The phone's own question must come straight after the tap, so nothing else is waited for first
+ remindOn:()=>{(async()=>{const said=await api.bell.ask();if(said!=="granted"){redrawSheet();toast(said==="denied"?"OK, no reminders. You can change your mind in Your details.":"No problem. The switch is in Your details.");return}
+   setShare({remind:true,noremind:false,told:""});rung=true;redrawSheet();await signUp();redrawSheet();toast("Reminders are on. See you at the next meal.")})().catch(()=>{setShare({remind:false});rung=false;redrawSheet();toast("That didn't work. Check your connection, then try again.")});return 1},
+ remindOff:()=>{stopReminders();redrawSheet();toast("Reminders are off on this phone");return 1},
+ remindNo:()=>{setShare({noremind:true})}};
 
 "use strict";
 // What the installed phone app adds: a welcome, sign-in and sharing, backup, an Install button and a way to ask Claude.
@@ -1980,7 +2029,7 @@ function follow(){const i=share.who,p=S.people[i],o=S.people[1-i];if(share.on&&s
 
 /* ---------- Sending and receiving ---------- */
 const sendNow=()=>{clearTimeout(sendSoon);if(!liveNow||S.sample)return;const list=outgoing();if(!list.length)return;write(STORE,S);list.forEach(([p,d])=>api.merge(p,d).catch(e=>{delete known[p];write(KNOWN,known);failed(e)}));write(KNOWN,known)};
-cloud={changed(){keepName();if(waiting&&!S.sample&&user){waiting=false;joining=true;lookFirst()}if(liveNow){clearTimeout(sendSoon);sendSoon=setTimeout(sendNow,250)}}};
+cloud={changed(){keepName();if(liveNow)tellSender();if(waiting&&!S.sample&&user){waiting=false;joining=true;lookFirst()}if(liveNow){clearTimeout(sendSoon);sendSoon=setTimeout(sendNow,250)}}};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)sendNow();else if(share.on&&user&&!liveNow&&!S.sample)goLive()});
 // A change from the other phone waits until an open card is closed, then shows
 sheet.addEventListener("close",()=>{if(stale){stale=false;quiet()}});
@@ -1992,7 +2041,7 @@ const stopLive2=()=>{liveNow=false;if(hush)hush();hush=null};
 const redrawSheet=()=>{if(view&&sheet.open)draw();else quiet()};
 const since=()=>addDays(realToday(),-60);
 function goLive(){if(liveNow||S.sample)return;liveNow=true;trouble="";
- hush=api.listen(since(),list=>{if(receive(list)){follow();if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known);askTwin()},failed);sendNow();askTwin()}
+ hush=api.listen(since(),list=>{if(receive(list)){follow();if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known);askTwin()},failed);sendNow();askTwin();keepReminders()}
 // First time on this phone: look at what's there before deciding anything
 let found={},straight=false;
 function lookFirst(){if(asking)return;asking=true;found={};const early=S.sample;if(early)showSheet(looking);const stop=api.listen(since(),l=>l.forEach(([p,x])=>{found[p]=x}),e=>{stop();failed(e)},()=>{setTimeout(()=>stop(),0);joining=asking=false;
@@ -2023,8 +2072,8 @@ const whoAmI=()=>{if(twins(bothFound())){const i=spare();return twinBody(found["
 const PHONE=window.PHONE={
  // One quiet row on the first screen
  row(){if(S.sample||!api)return null;if(twinHere())return["dabba",`${esc(S.people[0].name)} is in here twice`,"Add your own details, if this is your phone",["addMe","Add mine"],"sure"];if(share.on&&!user&&share.gone)return["dabba","Sharing has paused","Sign in to match the other phone again",["signin","Sign in"],"later"];
-  return!share.on&&!share.later?["dabba","Two phones, one kitchen?","Share Rasoi with your partner",["shareInfo","Share"],"later"]:null},
- settings(){return`<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
+  return!share.on&&!share.later?["dabba","Two phones, one kitchen?","Share Rasoi with your partner",["shareInfo","Share"],"later"]:remindRow()},
+ settings(){return`${reminderCard()}<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
   <div class="row" style="margin-top:12px">${installer?`<button type="button" class="btn line" data-a="install">Install on this phone</button>`:""}<button type="button" class="btn line" data-a="backup">Back up</button><button type="button" class="btn line" data-a="restore">Restore</button></div><p class="soft" style="margin-top:8px">${share.on?"A shared copy is kept online. Back up now and then as well.":"Your numbers are only on this phone, so back up now and then."}</p>`},
  // Whose form this is: someone joining a kitchen that's already there writes about themselves, not their partner
  self:isNew,joined(i,p){if(!isNew())return false;joinAs(i,p);return true},sharing:()=>share.on,
@@ -2049,7 +2098,7 @@ const PHONE_ACT={
  sure:()=>{setShare({sure:true});if(sheet.open)shut();toast(`Thanks. This phone is ${S.people[PHONE.mine()].name}'s.`)},notMe:()=>{showSheet(looking);lookFirst();return 1},
  // On shared phones this always opens your own details, even while you're looking at the other person's day
  profile:()=>{if(share.on&&!S.people[share.who]){showSheet(looking);lookFirst()}else showSheet(profile(share.on?share.who:S.who,false));return 1},
- stopShare:()=>{sendNow();stopLive2();setShare({on:false,later:true});user=null;api.signOut().catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
+ stopShare:()=>{sendNow();const bye=stopReminders();stopLive2();setShare({on:false,later:true});user=null;bye.then(()=>api.signOut()).catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
  install:()=>{if(installer){installer.prompt();installer=null}shut();return 1},
  backup:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"rasoi",saved:new Date().toISOString(),S})],{type:"application/json"}));a.download=`rasoi-backup-${realToday()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Backup saved to your downloads");return 1},
  restore:()=>{const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.onchange=()=>f.files[0]&&f.files[0].text().then(bringBack);f.click();return 1},
@@ -2069,7 +2118,7 @@ async function startPhone(){
  if("serviceWorker"in navigator&&!window.FAKE_CLOUD)navigator.serviceWorker.register("sw.js").catch(()=>{});
  try{api=window.FAKE_CLOUD?window.FAKE_CLOUD():CLOUD?await firebase(CLOUD):null}catch(e){api=null}   // no internet and no saved copy yet: this phone still works alone
  if(!api)return;
- api.onUser(u=>{user=u;if(u){setShare({gone:false});if(share.on)goLive();else if(joining||(S.sample&&!waiting))lookFirst()}else if(share.on){stopLive2();setShare({gone:true})}redrawSheet()});redrawSheet()}
+ api.onUser(u=>{user=u;if(u){setShare({gone:false});if(share.on)goLive();else if(joining||(S.sample&&!waiting))lookFirst()}else if(share.on){stopLive2();setShare({gone:true})}redrawSheet()});redrawSheet();clearReminders()}
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installer=e;redrawSheet()});
 
-Object.assign(ACT,PHONE_ACT);begin();startPhone();
+Object.assign(ACT,PHONE_ACT,REMIND_ACT);begin();startPhone();
