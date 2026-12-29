@@ -1323,8 +1323,8 @@ function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id)
  if(bad){$("#err").textContent=bad;return}
  if(!setup){Object.assign(S.people[i],o);if(S.people[i].weights.length===1)S.people[i].weights[0][1]=o.start;shut();toast("Saved");draw(true);return}
  const p=person({...o,weights:[[realToday(),o.start]]});
+ if(window.PHONE&&PHONE.joined(i,p))return;
  if(!i){stopLive();Object.assign(S,{chats:[],mine:[],sample:false,shift:0,hour:null,days:{},who:0,tab:"today",people:[p],out:[],swap:{},bought:[],loved:[],hidden:[],skip:0,ask:null});draw(true);showSheet(profile(1,true))}
- else if(window.PHONE&&PHONE.joined(i,p))return;
  else if(S.people[i]){shut();draw(true);toast(`${S.people[i].name} has already joined, so I kept their own details.`)}
  else{S.people[i]=p;if(window.PHONE)S.who=PHONE.mine();shut();draw(true);toast("All set. Welcome to Rasoi.")}}
 
@@ -1476,9 +1476,20 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){re
 let share=read(SHARE,{on:false,who:0});
 const setShare=x=>{share={...share,...x};write(SHARE,share)};
 
+/* ---------- One person in both places ---------- */
+// Seen for real on 29 December 2026: both names were the same person, with no way to say "neither, I'm someone else"
+const twins=l=>{const n=l.filter(Boolean).map(p=>String(p.name||"").trim().toLowerCase());return n.length===2&&!!n[0]&&n[0]===n[1]};
+const twinHere=()=>share.on&&!S.sample&&!share.sure&&twins(S.people);
+const askTwin=()=>{if(twinHere()&&user&&!sheet.open)showSheet(twinSheet)};
+// The place a missing person gets: this phone's own if it has one, otherwise the one with less food in it
+const spare=()=>{if(share.on)return share.who;const n=[0,1].map(i=>Object.keys(found).filter(k=>k.startsWith("days/")).reduce((t,k)=>t+Object.keys((found[k]["p"+i]||{}).log||{}).length,0));return n[1]<n[0]?1:0};
+// A phone belongs to a person, not a place. If someone else is given this phone's place, it follows its owner to the other one
+const keepName=()=>{const p=share.on&&!S.sample&&S.people[share.who];if(p&&p.name!==share.name)setShare({name:p.name})};
+function follow(){const i=share.who,p=S.people[i],o=S.people[1-i];if(share.on&&share.name&&p&&o&&p.name!==share.name&&o.name===share.name){setShare({who:1-i});S.who=PHONE.mine()}}
+
 /* ---------- Sending and receiving ---------- */
 const sendNow=()=>{clearTimeout(sendSoon);if(!liveNow||S.sample)return;const list=outgoing();if(!list.length)return;write(STORE,S);list.forEach(([p,d])=>api.merge(p,d).catch(e=>{delete known[p];write(KNOWN,known);failed(e)}));write(KNOWN,known)};
-cloud={changed(){if(waiting&&!S.sample&&user){waiting=false;joining=true;lookFirst()}if(liveNow){clearTimeout(sendSoon);sendSoon=setTimeout(sendNow,250)}}};
+cloud={changed(){keepName();if(waiting&&!S.sample&&user){waiting=false;joining=true;lookFirst()}if(liveNow){clearTimeout(sendSoon);sendSoon=setTimeout(sendNow,250)}}};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)sendNow();else if(share.on&&user&&!liveNow&&!S.sample)goLive()});
 // A change from the other phone waits until an open card is closed, then shows
 sheet.addEventListener("close",()=>{if(stale){stale=false;quiet()}});
@@ -1490,18 +1501,20 @@ const stopLive2=()=>{liveNow=false;if(hush)hush();hush=null};
 const redrawSheet=()=>{if(view&&sheet.open)draw();else quiet()};
 const since=()=>addDays(realToday(),-60);
 function goLive(){if(liveNow||S.sample)return;liveNow=true;trouble="";
- hush=api.listen(since(),list=>{if(receive(list)){if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known)},failed);sendNow()}
+ hush=api.listen(since(),list=>{if(receive(list)){follow();if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known);askTwin()},failed);sendNow();askTwin()}
 // First time on this phone: look at what's there before deciding anything
-let found={};
+let found={},straight=false;
 function lookFirst(){if(asking)return;asking=true;found={};const early=S.sample;if(early)showSheet(looking);const stop=api.listen(since(),l=>l.forEach(([p,x])=>{found[p]=x}),e=>{stop();failed(e)},()=>{setTimeout(()=>stop(),0);joining=asking=false;
+  const go=straight&&twins(bothFound());straight=false;if(go)return joinAs(spare(),null,true);
   if(Object.keys(found).some(p=>p.startsWith("people/")))return showSheet(whoAmI);
   if(S.sample){waiting=true;return showSheet(profile(0,true))}
   known={};setShare({on:true,who:S.who});goLive();if(!(view&&$("#form")))shut();quiet();toast("Sharing is on. Now sign in on the other phone.")})}
 // Someone new fills in their details first. Until they finish, this phone takes nothing on and sends nothing,
 // so closing the app halfway can never leave it holding the other person's place
 let newForm=null;const isNew=()=>!!newForm&&view===newForm;   // true only while that very form is the open card
-function joinAs(i,p){if(!p&&!found["people/p"+i]){newForm=profile(i,true);showSheet(newForm);return}
- newForm=null;sendNow();stopLive2();const theme=S.theme;S={...fresh(),theme};known={};receive(Object.entries(found));if(p)S.people[i]=p;Object.keys(S.days).forEach(k=>day(k));S.who=i;setShare({on:true,who:i});goLive();
+const bothFound=()=>["p0","p1"].map(p=>found["people/"+p]);
+function joinAs(i,p,blank){if(!p&&(blank||!found["people/p"+i])){newForm=profile(i,true);showSheet(newForm);return}
+ newForm=null;sendNow();stopLive2();const theme=S.theme;S={...fresh(),theme};known={};receive(Object.entries(found));if(p)S.people[i]=p;Object.keys(S.days).forEach(k=>day(k));S.who=i;setShare({on:true,who:i,name:S.people[i].name});goLive();
  shut();save();draw(true);toast(`Welcome, ${S.people[i].name}. Both phones now match.`)}
 
 /* ---------- Screens ---------- */
@@ -1509,19 +1522,23 @@ const canShare=()=>!!api;
 const looking=()=>`<div class="sh">${title("Looking for your kitchen")}<p class="soft" style="margin:10px 0 6px">${trouble?esc(trouble):"This takes a few seconds, and needs internet."}</p>${trouble?`<button class="btn full" data-a="signin">Try again</button>`:""}</div>`;
 const welcome=()=>`<div class="sh"><div class="hello">${LOGO}<h2>Welcome to Rasoi</h2><p>Your kitchen, your meals and your goal, in one place.</p>${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>
  <button class="btn full" data-a="own">Set it up</button>${canShare()?`<button class="btn line full" style="margin-top:10px" data-a="signin">My partner has already set it up</button>`:""}${installer?`<button class="btn line full" style="margin-top:10px" data-a="install">Install Rasoi on this phone</button>`:""}<button class="link" data-a="close">Look around first, with made-up people</button></div>`;
-const whoAmI=()=>{const n=["p0","p1"].filter(p=>found["people/"+p]).length;return`<div class="sh">${title("Which one is you?")}<p class="soft" style="margin:8px 0 16px">This phone will open on your own day. You can still switch to see the other person's.</p>
+const twinBody=(name,mine,other)=>`<div class="sh">${title("Who's using this phone?")}<p class="soft" style="margin:8px 0 16px">${esc(name)} is in here twice, and the other person is missing. Tell me who you are and I'll put it right.</p>
+ <button class="btn full" style="margin-bottom:10px" ${other}>I'm someone else. Add my details</button><button class="btn line full" ${mine}>I'm ${esc(name)}</button>`;
+const twinSheet=()=>twinBody(S.people[0].name,'data-a="sure"','data-a="addMe"')+"</div>";
+const whoAmI=()=>{if(twins(bothFound())){const i=spare();return twinBody(found["people/p0"].name,`data-a="iAm" data-sure="1" data-i="${share.on?i:1-i}"`,`data-a="iAm" data-new="1" data-i="${i}"`)+(S.sample||share.on?"":`<p class="soft" style="margin-top:14px">The shared numbers will replace the ones on this phone.</p><button class="link" data-a="backup">Back up this phone first</button>`)+"</div>"}
+ const n=["p0","p1"].filter(p=>found["people/"+p]).length;return`<div class="sh">${title("Which one is you?")}<p class="soft" style="margin:8px 0 16px">This phone will open on your own day. You can still switch to see the other person's.</p>
  ${[0,1].filter(i=>i<n).map(i=>`<button class="btn full" style="margin-bottom:10px" data-a="iAm" data-i="${i}">${esc(found["people/p"+i].name||"Person "+(i+1))}</button>`).join("")}${n<2?`<button class="btn line full" data-a="iAm" data-i="1">I'm new here</button>`:""}
  ${S.sample||share.on?"":`<p class="soft" style="margin-top:14px">The shared numbers will replace the ones on this phone.</p><button class="link" data-a="backup">Back up this phone first</button>`}</div>`};
 const PHONE=window.PHONE={
  // One quiet row on the first screen
- row(){if(S.sample||!api)return null;if(share.on&&!user&&share.gone)return["dabba","Sharing has paused","Sign in to match the other phone again",["signin","Sign in"],"later"];
+ row(){if(S.sample||!api)return null;if(twinHere())return["dabba",`${esc(S.people[0].name)} is in here twice`,"Add your own details, if this is your phone",["addMe","Add mine"],"sure"];if(share.on&&!user&&share.gone)return["dabba","Sharing has paused","Sign in to match the other phone again",["signin","Sign in"],"later"];
   return!share.on&&!share.later?["dabba","Two phones, one kitchen?","Share Rasoi with your partner",["shareInfo","Share"],"later"]:null},
  settings(){return`<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
   <div class="row" style="margin-top:12px">${installer?`<button type="button" class="btn line" data-a="install">Install on this phone</button>`:""}<button type="button" class="btn line" data-a="backup">Back up</button><button type="button" class="btn line" data-a="restore">Restore</button></div><p class="soft" style="margin-top:8px">${share.on?"A shared copy is kept online. Back up now and then as well.":"Your numbers are only on this phone, so back up now and then."}</p>`},
  // Whose form this is: someone joining a kitchen that's already there writes about themselves, not their partner
  self:isNew,joined(i,p){if(!isNew())return false;joinAs(i,p);return true},sharing:()=>share.on,
  // Someone new who has already typed their details on this phone doesn't type them again
- typed:()=>isNew()&&!share.on&&!S.sample?{...S.people[S.who],start:latest(S.people[S.who])[1]}:{},
+ typed:()=>isNew()&&!share.on&&!S.sample&&!(twins(bothFound())&&twins([S.people[S.who],found["people/p0"]]))?{...S.people[S.who],start:latest(S.people[S.who])[1]}:{},
  where:()=>share.on||isNew()?"This is shared with your partner's phone.":"This stays on this phone.",
  mine:()=>Math.min(share.on?share.who:S.who,S.people.length-1),
  coachNote:"Quick built-in answers. For anything else, pass your question and today's numbers to the Claude app.",
@@ -1537,7 +1554,8 @@ const askNow=()=>{const said=chat().filter(m=>m.me).pop();return(draft||(said&&s
 const PHONE_ACT={
  welcome:()=>{showSheet(welcome);return 1},shareInfo:()=>{showSheet(shareInfo);return 1},later:()=>{setShare({later:true,gone:false})},
  signin:()=>{trouble="";joining=!share.on;api.signIn().then(()=>{if(user&&joining)lookFirst()}).catch(e=>{joining=false;if(!/closed|cancelled/.test(e&&e.code||"")){trouble=/blocked/.test(e&&e.code||"")?"Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.":"Sign-in didn't work. Check your connection, then try again."}explain()});return 1},
- iAm:d=>{joinAs(+d.i);return 1},notMe:()=>{showSheet(looking);lookFirst();return 1},
+ iAm:d=>{if(d.sure)setShare({sure:true});joinAs(+d.i,null,!!d.new);return 1},addMe:()=>{straight=true;showSheet(looking);lookFirst();return 1},
+ sure:()=>{setShare({sure:true});if(sheet.open)shut();toast(`Thanks. This phone is ${S.people[PHONE.mine()].name}'s.`)},notMe:()=>{showSheet(looking);lookFirst();return 1},
  // On shared phones this always opens your own details, even while you're looking at the other person's day
  profile:()=>{if(share.on&&!S.people[share.who]){showSheet(looking);lookFirst()}else showSheet(profile(share.on?share.who:S.who,false));return 1},
  stopShare:()=>{sendNow();stopLive2();setShare({on:false,later:true});user=null;api.signOut().catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
@@ -1554,7 +1572,7 @@ async function startPhone(){
  // Sharing on but only made-up people here: an older version was closed halfway through joining. Start again from the question
  if(S.sample&&share.on)setShare({on:false});
  if(S.sample){S.hour=null;draw()}else if(share.on){S.who=PHONE.mine();draw()}
- known=share.on?read(KNOWN,{}):{};
+ keepName();known=share.on?read(KNOWN,{}):{};
  const want=location.search.slice(1);if(S.sample)showSheet(welcome);else if(want==="add")ACT.extra({m:""});else if(want==="weigh")ACT.weigh();
  if(navigator.storage&&navigator.storage.persist&&!S.sample)navigator.storage.persist().catch(()=>{});
  if("serviceWorker"in navigator&&!window.FAKE_CLOUD)navigator.serviceWorker.register("sw.js").catch(()=>{});
