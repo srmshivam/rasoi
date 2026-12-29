@@ -364,8 +364,9 @@ function add(d){const {base,extra,style,piece}=d.look,s=seedOf(d.id),at=(a,n)=>a
 
 function image(id){
  if(cache[id])return cache[id];
- if(!MAIN[id])id="eatout";
- const m=MAIN[id],dish=DISHES.find(d=>d.id===id)||("side" in m?m:null),cv=document.createElement("canvas");cv.width=cv.height=N;
+ // "paneer+rice" is the paneer picture with rice beside it
+ const all=id;let side;[id,side]=id.split("+");if(!MAIN[id])id="eatout";
+ const m=MAIN[id],dish=side?{side}:DISHES.find(d=>d.id===id)||("side" in m?m:null),cv=document.createElement("canvas");cv.width=cv.height=N;
  const c=cv.getContext("2d"),k=kit(c,rng(seedOf(id)));
  const at=Object.keys(MAIN).indexOf(id);k.table(TOPS[at%TOPS.length],CLOTHS[(at*2+(at/5|0))%CLOTHS.length]);
  if(dish){
@@ -380,7 +381,7 @@ function image(id){
  if(!m.plain)k.disc(...M,POT[m.bowl]||m.bowl,true);
  m.draw(k,M[0],M[1],c);
  k.light();
- return cache[id]=cv.toDataURL("image/jpeg",.86)}
+ return cache[all]=cv.toDataURL("image/jpeg",.86)}
 // A new look: forget the old pictures, so they are painted again on the new cloth
 function dress(l){TOPS=l.tops;CLOTHS=l.cloths;PETALS=l.petals;for(const k in cache)delete cache[k]}
 return{image,cache,add,dress,more:o=>Object.assign(MAIN,o)}})();
@@ -533,9 +534,23 @@ PAINT.more({
  juice:{plain:true,draw(k,x,y){drink(k,x,y,"#f79a1c");k.slice(x+132,y-104,56,"#ee8412","#ffb13a","rgba(255,244,214,.9)",false);k.slice(x+18,y+24,44,"#ee8412","#ffb13a","rgba(255,244,214,.9)",false)}},
  beer:{plain:true,draw(k,x,y){drink(k,x,y,"#eab02c",true);k.spread(9,x-150,y+126,38,20,(a,b)=>k.lump(a,b,14,10,k.R(0,3),"#c98f62",.5))}},
  wine:{plain:true,draw(k,x,y){drink(k,x,y,"#6a0f24");k.spread(7,x+142,y+112,40,26,(a,b)=>k.lump(a,b,20,19,0,"#5b2150",.7))}},
- tea:{plain:true,draw(k,x,y,c){k.disc(x,y,214,"#a9c4c9");c.strokeStyle="#fbf7ee";c.lineWidth=25;c.beginPath();c.ellipse(x+163,y+50,41,30,.35,0,TAU);c.stroke();k.disc(x,y,148,"#fbf7ee");k.pool(x,y,126,"#b9a02c",{mottle:20});k.oval(x-46,y-52,38,12,-.6,"rgba(255,255,240,.5)");k.leaf(x+14,y+6,28,.5);k.lemon(x-140,y+118,40,-.5)}}});
+ tea:{plain:true,draw(k,x,y,c){k.disc(x,y,214,"#a9c4c9");c.strokeStyle="#fbf7ee";c.lineWidth=25;c.beginPath();c.ellipse(x+163,y+50,41,30,.35,0,TAU);c.stroke();k.disc(x,y,148,"#fbf7ee");k.pool(x,y,126,"#b9a02c",{mottle:20});k.oval(x-46,y-52,38,12,-.6,"rgba(255,255,240,.5)");k.leaf(x+14,y+6,28,.5);k.lemon(x-140,y+118,40,-.5)}},
+ // What can go on a plate, in plates.js
+ paneer:{bowl:"#2b2a2c",draw(k,x,y){k.pool(x,y,I,"#8a4a1c",{mottle:60});k.spread(24,x,y,I*.8,54,(a,b)=>{k.cube(a,b,29,k.R(-.8,.8));k.oval(a+k.R(-8,8),b+k.R(-6,6),k.R(6,12),k.R(3,6),k.R(0,3),"rgba(196,112,24,.38)")});k.seeds(46,x,y,I*.82,"#8f3a14");k.greens(14,x,y,I*.8);k.leaf(x+10,y-22,26,.3)}},
+ paneercurry:{bowl:"#b3683a",draw(k,x,y){k.pool(x,y,I,"#d05a1c",{mottle:200,oil:"rgba(255,170,70,.45)"});k.spread(15,x,y,I*.78,66,(a,b)=>k.cube(a,b,28,k.R(-.8,.8)));k.cream(x,y,50);k.greens(16,x,y,I*.8);k.leaf(x-50,y+42,22,-1);k.leaf(x+44,y-36,20,.5)}},
+ tofu:{bowl:"#d8e3e6",draw(k,x,y){k.pool(x,y,I,"#5a7a5c",{mottle:30});k.spread(20,x,y,I*.8,58,(a,b)=>{k.cube(a,b,30,k.R(-.5,.5));k.oval(a-4,b-4,17,11,0,"rgba(255,255,255,.55)")});k.bits(26,x,y,I*.8,["#4d9a35","#7dbb3c"],7);k.seeds(60,x,y,I*.8,"#efe0b0")}},
+ brownrice:{bowl:"#d8e3e6",draw(k,x,y){k.pool(x,y,I,"#b98c54",{mottle:20});for(let i=0;i<1700;i++){const p=k.inside(x,y,162),t=k.R(0,TAU);k.oval(p[0]+1,p[1]+2,7,2.600,t,"rgba(84,46,14,.28)");k.oval(p[0],p[1],6.800,2.400,t,k.pick(["#d9b27a","#c99c5e","#e3c392","#b98648"]))}k.leaf(x+6,y-10,22,.3)}},
+ quinoa:{bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#d9bf8a",{mottle:20});for(let i=0;i<1500;i++){const p=k.inside(x,y,166),s=k.R(3.200,5);k.oval(p[0]+1,p[1]+2,s,s,0,"rgba(110,74,24,.25)");k.oval(p[0],p[1],s,s*.94,0,k.pick(["#f3e2b8","#e9d19c","#fbf0d2","#c98a5a"]));k.oval(p[0]-1,p[1]-1,1.300,1,0,"rgba(255,255,255,.6)")}k.greens(18,x,y,I*.8);k.leaf(x+8,y-14,22,.3)}},
+ sabzi:{bowl:"#2b2a2c",draw(k,x,y){k.pool(x,y,I,"#c98a24",{mottle:100,oil:"rgba(255,200,70,.35)"});k.spread(12,x,y,I*.76,66,(a,b)=>{for(let i=0;i<6;i++)k.lump(a+k.R(-18,18),b+k.R(-14,14),k.R(13,19),k.R(11,16),0,k.pick(["#fbeebf","#f3dc98","#f7e6ac"]),.35)});k.spread(9,x+8,y+6,I*.72,64,(a,b)=>k.lump(a,b,26,21,k.R(0,3),"#f0bf52",.4));k.spread(26,x,y,I*.84,30,(a,b)=>k.lump(a,b,11,11,0,"#66ac40"));k.bits(18,x,y,I*.8,["#d5452a","#ec7a24"],8);k.seeds(40,x,y,I*.8);k.leaf(x+6,y-18,26,.3)}},
+ potatoboiled:{bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#7a5a34",{mottle:30});[[-70,-58,60,.3],[56,-74,54,-.4],[-88,48,52,.8],[10,14,64,.1],[98,34,50,-.7],[-4,110,54,.4]].forEach(p=>{k.lump(x+p[0],y+p[1],p[2],p[2]*.8,p[3],"#f3d68a",.45);k.seeds(6,x+p[0],y+p[1],p[2]*.6,"rgba(140,92,30,.5)")});k.greens(12,x,y,I*.8);k.seeds(40,x,y,I*.8,"#8f3a14")}},
+ spinach:{bowl:"#c9973f",draw(k,x,y){k.pool(x,y,I,"#2f5a1c",{mottle:200});k.greens(260,x,y,I*.94);k.spread(26,x,y,I*.84,38,(a,b)=>k.lump(a,b,k.R(20,30),k.R(9,14),k.R(0,3),k.pick(["#3f8129","#2f6a1f","#57992f"]),.3));k.bits(12,x,y,I*.7,["#fbeebf"],7)}},
+ peas:{bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#3f7a24",{mottle:30});k.spread(130,x,y,I*.93,22,(a,b)=>k.lump(a,b,14,13.500,0,k.pick(["#74bd44","#66ac40","#86cc54"]),.7))}},
+ gravy:{bowl:"#b3683a",draw(k,x,y){k.pool(x,y,I,"#b8431a",{mottle:320,oil:"rgba(255,160,60,.55)"});k.bits(40,x,y,I*.86,["#e59b6a","#d5452a","#f0b884"],8);k.seeds(40,x,y,I*.8);k.curry(x+20,y-24,28,.5);k.leaf(x-46,y+36,24,-1)}},
+ chickenplain:{bowl:"#c9d0d4",draw(k,x,y){k.pool(x,y,I,"#e9dcc6",{mottle:20});k.greens(30,x,y,I*.9);[[-62,-54,.4],[58,-58,-.5],[-52,62,-.3],[70,52,.5]].forEach(p=>{const a=x+p[0],b=y+p[1];k.lump(a,b,66,42,p[2],"#d9904a",.35);for(let i=-2;i<3;i++)k.oval(a+i*21*Math.cos(p[2]),b+i*21*Math.sin(p[2]),4.500,31,p[2]+.25,"rgba(88,36,8,.6)")});k.lemon(x+108,y+112,38,-.4);k.seeds(40,x,y,I*.8,"#8f2a14")}},
+ oil:{bowl:"#c9d0d4",draw(k,x,y){k.pool(x,y,I,"#efb92a",{mottle:20});k.oval(x-44,y-52,64,26,-.6,"rgba(255,255,230,.5)");for(let i=0;i<26;i++){const p=k.inside(x,y,I*.8),s=k.R(3,9);k.oval(p[0],p[1],s,s,0,"rgba(255,246,190,.5)")}}},
+ ghee:{bowl:"#c9973f",draw(k,x,y){k.pool(x,y,I,"#f6d264",{mottle:40});k.crumbs(260,x,y,I*.9,["#fbe39a","#f3cf62","#fff0bc"],4,10);k.oval(x-40,y-50,60,24,-.6,"rgba(255,255,236,.5)")}},
+ butter:{bowl:"#d8e3e6",draw(k,x,y,c){k.pool(x,y,I,"#efe7d8",{mottle:10});[[-6,-34,-.16],[14,58,.1]].forEach(p=>put(k,c,x+p[0],y+p[1],p[2],box(108,42,12),"#fff2a6","#f0cd52",100,"rgba(255,250,214,.7)"));k.leaf(x+112,y-96,20,.5)}}});
 })();
-
 "use strict";
 // Targets, weight trend and advice. General guidance only, not medical advice.
 const KCAL_PER_KG=7700;           // a common rule of thumb for body fat
@@ -711,7 +726,9 @@ function simple(text){const s=text.toLowerCase();
  const q=QUESTIONS.find(q=>q[0].toLowerCase()===s);if(q)return{t:q[1]()};
  const made=recipeFor(s);if(made)return made;
  if(/how was my week/.test(s))return{t:insights().slice(0,3).map(x=>x[1]+". "+x[2]).join("\n")};
- if(/\b(had|ate|drank)\b/.test(s)){const said=s.split(/\b(?:had|ate|drank)\b/).pop(),known=search(said,[...savedFoods(),...EVERYDAY],1).find(o=>o.s<.6),many=tokens(said).n;if(known){const t=times(known.x,many),v=mul(known.x.v,t.k);return{t:`${t.name}: about ${v[0]} calories and ${v[1]} g protein.`,acts:[{do:"log",id:known.x.id,name:t.name,v,meal:"",both:false}]}}
+ if(/\b(had|ate|drank)\b/.test(s)){const said=s.split(/\b(?:had|ate|drank)\b/).pop(),own=plateIn(said),known=search(said,[...savedFoods(),...EVERYDAY],1).find(o=>o.s<.6),many=tokens(said).n;
+   if(own&&(own.given||!known)){const v=sumUp(own.rows),one=own.rows.length===1,name=one?sayPart(own.rows[0].x,own.rows[0].g):callIt(own.rows);return{t:`${name}: about ${v[0]} calories and ${v[1]} g protein.${one?"":` I counted ${own.rows.map(r=>sayShort(r.x,r.g)).join(", ")}.`}`,acts:[{do:"log",id:one?own.rows[0].x.id:"",name,v,meal:"",both:false,...(one?{}:{say:said.trim().slice(0,200)})}]}}
+   if(known){const t=times(known.x,many),v=mul(known.x.v,t.k);return{t:`${t.name}: about ${v[0]} calories and ${v[1]} g protein.`,acts:[{do:"log",id:known.x.id,name:t.name,v,meal:"",both:false}]}}
    const cups=["coldcoffee","lattebig","cappuccino","latte","coffeeblack","filterkaapi","coffeedash"].map(food),hit=[food("shake"),...TRAVEL,...SNACKS,...FRUITS,...EXTRAS,...cups,...BOOSTS].find(e=>WORDS[e.id].test(s)),m=/\b([2-5]|two|three|four|five) (?:green |small |big )?(?:apples|bananas|oranges)\b/.exec(s),n=m&&["apple","greenapple","banana","orange"].includes(hit&&hit.id)?+m[1]||["two","three","four","five"].indexOf(m[1])+2:1,
    e=n>1?{...hit,name:`${hit.name} x ${n}`,v:mul(hit.v,n)}:!cups.includes(hit)?hit:cupOf(hit.id!=="coffeedash"||/little milk|dash/.test(s)?hit:coffees()[0]);if(e)return{t:`${e.name}: about ${e.v[0]} calories and ${e.v[1]} g protein.`,acts:[{do:"log",name:e.name,v:e.v,meal:"",both:false}]};return{t:"I don't have that one yet. I can look it up online for you.",acts:[{do:"find",q:tidyWords(said).slice(0,60)}]}}
  const area=/south indian/.test(s)?"south":/\b(purvanchal|banaras|bhojpuri|eastern up)\b/.test(s)?"up":"",local=area&&ranked().find(x=>x.from===area);
@@ -789,7 +806,7 @@ const CHAT_ACT={
  hear:d=>{voice.speak(chat()[+d.i].t.replace(/\*\*/g,"").slice(0,1900)).catch(e=>{if(e&&e.code==="not_granted"){voice=null;draw()}});return 1},
  mic:()=>{if(hearing)ears.stop().catch(()=>{});else ears.start().catch(e=>{if(e&&e.code==="not_granted"){ears=null;draw()}});return 1},
  act:d=>{const b=snap(),was=eaten(),a=chat()[+d.i].acts[+d.n];if(a.done)return;
-  if(a.do==="log"){(a.both?all():[S.who]).forEach(i=>put(i,a.meal&&!day().done[i][a.meal]?a.meal:"",{id:a.id||"",name:a.name,v:a.v},1));a.done=1;buzz();toast(`${a.name} added`,b,remark({id:a.id||"",name:a.name,v:a.v},a.meal,was));return}
+  if(a.do==="log"){const own=a.say&&plateIn(a.say);if(own&&own.rows.length>1)a.id=keepPlate(own.rows,a.name);(a.both?all():[S.who]).forEach(i=>put(i,a.meal&&!day().done[i][a.meal]?a.meal:"",{id:a.id||"",name:a.name,v:a.v},1));a.done=1;buzz();toast(`${a.name} added`,b,remark({id:a.id||"",name:a.name,v:a.v},a.meal,was));return}
   let id=a.id;if(a.do==="save"){id="my"+Date.now().toString(36);const x={...a.dish,id};S.mine.push(x);PAINT.add(x);chat()[+d.i].acts[+d.n]={do:"cook",id};showSheet(recipe(id));toast(`${x.name} saved to your meals`,b);return}
   a.done=1;cookIt(id,b)}};
 
@@ -1201,7 +1218,7 @@ const EVERYDAY=[
  {id:"soanpapdi",name:"Piece of soan papdi",v:[155,1,1,20],aka:"mithai",sweet:1},{id:"kajukatli",name:"2 kaju katli",v:[120,3,0,14],aka:"barfi burfi mithai",sweet:1},{id:"rasgulla",name:"Rasgulla",v:[130,3,1,26],aka:"rasogolla roshogolla mithai",sweet:1},
  {id:"mueslibar",name:"Muesli bar",v:[140,2,2,22],aka:"granola oat"},{id:"proteinbar",name:"Protein bar",v:[220,19,8,22]},{id:"raisins",name:"Handful of raisins",v:[90,1,1,23],aka:"kishmish sultanas",fresh:1},{id:"walnuts",name:"Handful of walnuts",v:[165,4,2,3],aka:"akhrot",fresh:1},{id:"cashews",name:"Handful of cashews",v:[175,5,1,9],aka:"kaju",fresh:1},{id:"pistachios",name:"Handful of pistachios",v:[170,6,3,8],aka:"pista",fresh:1},
  {id:"pear",name:"Pear",v:[95,1,5,26],aka:"nashpati",fresh:1},{id:"pineapple",name:"Bowl of pineapple",v:[80,1,2,22],aka:"ananas",fresh:1},{id:"pomegranate",name:"Bowl of pomegranate",v:[100,2,5,22],aka:"anar anaar",fresh:1},{id:"guava",name:"Guava",v:[80,3,6,17],aka:"amrood",fresh:1},{id:"kiwi",name:"Kiwifruit",v:[45,1,2,11],aka:"kiwi fruit",fresh:1},
- {id:"roti",name:"1 roti",v:[110,4,3,23],aka:"chapati phulka"},{id:"ricecup",name:"Cup of rice",v:[200,4,1,44],aka:"chawal plain"},{id:"toast",name:"2 toasts with butter",v:[275,10,5,34],aka:"bread"},{id:"sandwich",name:"Cheese and veg sandwich",v:[360,16,5,38],aka:"grilled toastie"},{id:"cornflakes",name:"Cornflakes with milk",v:[250,9,1,43],aka:"cereal corn flakes"},
+ {id:"toast",name:"2 toasts with butter",v:[275,10,5,34],aka:"bread"},{id:"sandwich",name:"Cheese and veg sandwich",v:[360,16,5,38],aka:"grilled toastie"},{id:"cornflakes",name:"Cornflakes with milk",v:[250,9,1,43],aka:"cereal corn flakes"},
  {id:"vegburger",name:"Veg burger",v:[475,15,4,56],aka:"aloo tikki"},{id:"pasta",name:"Pasta in tomato sauce",v:[520,17,5,76],aka:"spaghetti penne"},{id:"friedrice",name:"Veg fried rice",v:[505,9,5,81],aka:"chinese"},{id:"noodles",name:"Veg hakka noodles",v:[475,10,4,72],aka:"chow mein chowmein chinese"},{id:"salad",name:"Side salad",v:[50,2,3,12],aka:"kachumber cucumber tomato"},{id:"tomatosoup",name:"Bowl of tomato soup",v:[125,3,4,17]},
  {id:"juice",name:"Glass of juice",v:[115,2,0,28],aka:"orange apple"},{id:"beer",name:"Beer",v:[160,2,0,13]},{id:"wine",name:"Glass of wine",v:[130,0,0,4],aka:"red white"},{id:"tea",name:"Green or black tea",v:[0,0,0,0],aka:"herbal"}];
 EVERYDAY.filter(e=>e.fresh).forEach(e=>FRUITKIN.push(e.id));
@@ -1209,18 +1226,19 @@ EVERYDAY.filter(e=>e.fresh).forEach(e=>FRUITKIN.push(e.id));
 const AKA={banana:"kela",mango:"aam",peanuts:"moongphali groundnuts",watermelon:"tarbooj",papaya:"papita",orange:"mandarin santra",chai:"tea milk",nuts:"almonds mixed badam",biscuits:"cookies parle marie",sweet:"mithai jamun",eatout:"takeaway",boiledegg:"anda",omelette:"egg anda",curdbowl:"dahi yoghurt yogurt",yoghurt:"dahi curd yogurt greek",chaas:"buttermilk chhaas",panipuri:"golgappa puchka gol gappa",bhutta:"corn cob",scoop:"whey shake",shake:"smoothie",almonddates:"khajur",latte:"coffee",cappuccino:"coffee",coffeedash:"white",shakarkand:"sweet potato",nariyal:"coconut water",bhunachana:"chickpeas",edamame:"soya beans",hummus:"carrot dip"};
 
 /* ---------- Foods they have added ---------- */
-const savedFoods=()=>Object.entries(S.foods||{}).map(([id,f])=>({...f,id,own:1}));
+// A saved plate counts what this person had of it last time
+const savedFoods=()=>Object.entries(S.foods||{}).map(([id,f])=>{const r=mixRows(f);return{...f,...(r?{v:sumUp(r)}:{}),id,own:1}});
 const nameKey=s=>"f"+[...String(s).toLowerCase().trim()].reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619),2166136261).toString(36).replace("-","n");
 // Its own picture, or the one a saved food borrows
 const face=id=>hasPic(id)?id:hasPic(((S.foods||{})[id]||{}).pic)?S.foods[id].pic:"eatout";
 // Newer foods they have actually had, so the next time is one tap
-function yours(){const seen=new Set();for(let k=0;k<60;k++)((S.days[addDays(today(),-k)]||{log:[]}).log[S.who]||[]).forEach(e=>seen.add(e.id));return byHabit([...savedFoods(),...EVERYDAY.filter(e=>seen.has(e.id))]).slice(0,10)}
+function yours(){const seen=new Set();for(let k=0;k<60;k++)((S.days[addDays(today(),-k)]||{log:[]}).log[S.who]||[]).forEach(e=>seen.add(e.id));return byHabit([...savedFoods(),...PARTS.filter(e=>seen.has(e.id)&&!e.fat),...EVERYDAY.filter(e=>seen.has(e.id))]).slice(0,10)}
 
 /* ---------- Searching Rasoi's own list ---------- */
 const SMALL=new Set("a an and of the with some in or my i had ate drank for one to".split(" "));
 const bareWords=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0900-\u097f]+/g," ").trim().split(" ").filter(Boolean);
 // Words that say how much, not what it is
-const SIZED=/^\d+$|^(handful|bowl|glass|slice|piece|square|small|cup|scoop|bag|can|medium|side)$/;
+const SIZED=/^\d+$|^(handful|bowl|glass|slice|piece|square|small|cup|scoop|bag|can|medium|side|cooked|boiled)$/;
 const stem=w=>w.length>3?w.replace(/(?<=[^aeiou])es$|(?<=o)es$|s$/,""):w;
 // How many letters are wrong, up to a limit
 function slips(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
@@ -1229,14 +1247,14 @@ const tokens=q=>{const w=bareWords(q),n=w.length>1&&/^\d+$/.test(w[0])&&+w[0]<=1
 function fits(x,t){const a=bareWords(x.name).map(stem),b=[...bareWords(x.aka||AKA[x.id]||""),...bareWords(HINDI[x.id]||"")].map(stem);let s=0;
  for(const w of t){const near=(l,base)=>l.reduce((m,y)=>Math.min(m,y===w?base:y.startsWith(w)?base+.3:w.length>3&&slips(w,y.slice(0,w.length))<=(w.length>6?2:1)&&y[0]===w[0]?base+1.2:9),9),m=Math.min(near(a,0),near(b,.6));if(m>=9)return null;s+=m}
  const main=a.filter(y=>!SMALL.has(y)&&!SIZED.test(y));return s/t.length+(main[0]&&main[0].startsWith(t[0])?0:.25)+Math.max(0,main.length-t.length)*.05}
-function everyFood(){const seen=new Set();return[...savedFoods(),...EXTRAS,...FRUITS,...EVERYDAY,...SNACKS,...BREAKFASTS,...COFFEE,...BOOSTS,...TRAVEL,...dishes()].filter(x=>!seen.has(x.id)&&seen.add(x.id))}
+function everyFood(){const seen=new Set();return[...savedFoods(),...EXTRAS,...FRUITS,...PARTS.filter(x=>!x.quiet),...EVERYDAY,...SNACKS,...BREAKFASTS,...COFFEE,...BOOSTS,...TRAVEL,...dishes()].filter(x=>!seen.has(x.id)&&seen.add(x.id))}
 function search(q,list=everyFood(),max=6){const {t}=tokens(q);if(!t.length)return[];const l=byHabit(list).map((x,i)=>({x,s:fits(x,t),i})).filter(o=>o.s!==null).map(o=>({...o,s:o.s-(o.x.own?.4:0)})).sort((a,b)=>a.s-b.s||a.i-b.i);
  // Guesses at a misspelling only count when nothing matches as typed
  return l.filter(o=>l[0].s>=1||o.s<1.2).slice(0,max)}
 // "2 muffins" is two of them. "3 samosas" is three, because "1 samosa" says how many it is
 function times(x,n){if(!n||dish(x.id))return{name:x.name,k:1};const m=/^(\d+) (.+)$/.exec(x.name);return m?{name:`${n} ${n===1?m[2].replace(/s$/,""):n>1&&+m[1]===1&&!/s$/.test(m[2])?m[2]+"s":m[2]}`,k:n/+m[1]}:n===1?{name:x.name,k:1}:{name:`${x.name} x ${n}`,k:n}}
 // What one tap adds: coffee with this phone's sugar, dinners in this person's portion, everything else as listed
-const served=x=>COFFEE.some(c=>c.id===x.id)?cupOf(x):dish(x.id)?{...x,v:mul(x.v,portion(S.who,x))}:x;
+const served=x=>x.part?partFood(partBy(x.id)):COFFEE.some(c=>c.id===x.id)?cupOf(x):dish(x.id)?{...x,v:mul(x.v,portion(S.who,x))}:x;
 
 /* ---------- Looking online: Open Food Facts, free, no key, filled in by volunteers ---------- */
 const WEB_FIND="https://search.openfoodfacts.org/search?page_size=40&fields=code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments&q=",WEB_CODE="https://world.openfoodfacts.org/api/v2/product/",WEB_FIELDS="?fields=code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments";
@@ -1270,25 +1288,26 @@ const newSeek=(meal,q="")=>{seek={q,meal,web:"",res:null}};
 const seekBar=()=>`<form id="seek" class="seek" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Search any food" aria-label="Search any food" value="${esc(seek.q)}"><button type="button" class="x" data-a="scan" aria-label="Scan a barcode">${ic("scan")}</button></form>`;
 const over=c=>c>0&&c>(me().treat===today()?1e9:left()[0]);
 const numbers=(v,more="")=>`<small class="${over(v[0])?"over":""}">${fmt(v[0])} calories${over(v[0])?", over today":v[1]?`, ${v[1]} g protein`:""}${more}</small>`;
-function hits(){const q=seek.q.trim();if(!q)return"";const {n}=tokens(q),found=search(q),r=seek.res,e=esc(tidyWords(q));
+function hits(){const q=seek.q.trim();if(!q)return"";const {n}=tokens(q),found=search(q),own=plateHit(q),lead=own&&(own.given||!found.length),r=seek.res,e=esc(tidyWords(q));
  const mine=found.map(({x})=>{const s=served(x),t=times(s,n);return`<div class="hit"><button class="tap" data-a="take" data-id="${x.id}" data-n="${n}">${pic(face(x.id))}<span><b>${esc(t.name)}</b>${numbers(mul(s.v,t.k))}</span></button><button class="link" data-a="amount" data-id="${x.id}" aria-label="Change the amount of ${esc(x.name)}">Amount</button></div>`}).join("");
  const line=(x,i)=>`<div class="hit"><button class="tap" data-a="webhit" data-i="${i}"><span><b>${i<0?"Typical ":""}${esc(i<0?x.name.toLowerCase():x.name)}</b><small>${i<0?`The middle of ${x.typical} products: `:x.brand?esc(x.brand)+", ":""}${fmt(x.p[0]*(x.one||100)/100)} calories in ${fmt(x.one||100)} ${x.u}</small></span></button></div>`;
- const web={"":`<button class="btn ${found.length?"line":""} full" data-a="online">${ic("search")}Look online for “${e}”</button><p class="soft hint">Only the food's name is sent.</p>`,
+ const web={"":`<button class="btn ${found.length||own?"line":""} full" data-a="online">${ic("search")}Look online for “${e}”</button><p class="soft hint">Only the food's name is sent.</p>`,
   busy:`<p class="soft hint" role="status">${WAIT}Looking online…</p>`,off:`<p class="err">I can't reach the food database. Check your internet, or type the calories below.</p><button class="btn line full" data-a="online">Try again</button>`,
   done:r&&(r.typical||r.list.length)?`<h3>Found online</h3>${r.saved?`<p class="soft hint">Demo: this page can't go online here, so these are answers I saved earlier.</p>`:""}${r.typical?line(r.typical,-1):""}${r.list.map(line).join("")}<p class="soft hint">From <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, filled in by volunteers, so treat these as estimates.</p>`:`<p class="hint">${r&&r.saved?"Demo: this page can't go online here. Try “tim tam”, “kitkat” or “lamington”. ":""}<b>Nothing online for “${e}”.</b> Check the spelling, or type the calories.</p>`}[seek.web];
- return`${mine?`<h3>In Rasoi</h3>${mine}`:""}<div class="web">${web}</div>${ai?`<button class="btn line full" data-a="work" data-m="${seek.meal}">Let the coach work it out</button>`:""}<button class="link" data-a="hand">Type the calories myself</button>`}
+ return`${lead?own.html:""}${mine?`<h3>In Rasoi</h3>${mine}`:""}${own&&!lead?own.html:""}<div class="web">${web}</div>${own||mine?"":`<button class="btn line full" data-a="plateNew">Make it from what's in it</button>`}${ai?`<button class="btn line full" data-a="work" data-m="${seek.meal}">Let the coach work it out</button>`:""}<button class="link" data-a="hand">Type the calories myself</button>${mine&&!own?`<button class="link" data-a="plateNew">Make it from what's in it</button>`:""}`}
 function showHits(){const h=$("#hits"),r=$("#rest");if(!h)return;h.innerHTML=hits();r.hidden=!!seek.q.trim();if(!painting)setTimeout(paintNext,30)}
-const yoursRow=()=>{const l=yours();return l.length?`<section id="yours"><h3 style="margin:16px 0 8px">Your foods</h3><div class="scroller" style="margin:0 -18px">${l.map(x=>`<button class="food tap" data-a="take" data-id="${x.id}">${pic(face(x.id))}<div>${esc(x.name)}<small class="${over(x.v[0])?"over":""}">${x.g?`${fmt(x.g)} ${x.u}, `:""}${fmt(x.v[0])} calories${over(x.v[0])?", over today":""}</small></div></button>`).join("")}</div></section>`:""};
+const yoursRow=()=>{const l=yours();return l.length?`<section id="yours"><h3 style="margin:16px 0 8px">Your foods</h3><div class="scroller" style="margin:0 -18px">${l.map(served).map(x=>`<button class="food tap" data-a="take" data-id="${x.id}">${pic(face(x.id))}<div>${esc(x.name)}<small class="${over(x.v[0])?"over":""}">${x.g?`${fmt(x.g)} ${x.u}, `:""}${fmt(x.v[0])} calories${over(x.v[0])?", over today":""}</small></div></button>`).join("")}</div></section>`:""};
 // The search box goes on top. What was on the card before stays underneath, until something is typed
-const withSeek=rest=>`${seekBar()}<div id="hits" aria-live="polite">${hits()}</div><div id="rest" ${seek.q.trim()?"hidden":""}>${yoursRow()}${rest}<p class="soft" style="margin:16px 0 0">Can't find it? Tap a rough size, or <button class="link" style="padding:0" data-a="hand">type the calories</button>.</p>${sizeTiles()}${ai&&photos?`<button class="btn line full" style="margin-top:8px" data-a="photo" data-m="${seek.meal}">${ic("camera")}Send the coach a photo</button>`:""}</div>`;
+const withSeek=rest=>`${seekBar()}<div id="hits" aria-live="polite">${hits()}</div><div id="rest" ${seek.q.trim()?"hidden":""}><div class="hit own"><button class="tap" data-a="plateNew">${pic("paneer+rice")}<span><b>Make your own plate</b><small>Paneer, rice, dal and more, in grams</small></span></button></div>${yoursRow()}${rest}<p class="soft" style="margin:16px 0 0">Can't find it? Tap a rough size, or <button class="link" style="padding:0" data-a="hand">type the calories</button>.</p>${sizeTiles()}${ai&&photos?`<button class="btn line full" style="margin-top:8px" data-a="photo" data-m="${seek.meal}">${ic("camera")}Send the coach a photo</button>`:""}</div>`;
 
 /* ---------- Choosing how much ---------- */
 let pickd=null;   // {x: the food, g: grams or ml, or k: how many serves}
 const sizes=x=>{const one=Math.round(x.one||0),s=[...new Set([x.g,x.whole,...(one?[one,one*2,...(one<60?[one*3]:[])]:x.u==="ml"?[200,250,375]:x.p[0]>=300?[20,30,50]:[50,100,200])].filter(Boolean).map(Math.round))];return s.slice(0,5).sort((a,b)=>a-b)};
 const usual=x=>x.g||x.one||x.whole||(x.u==="ml"?250:x.p[0]>=300?40:100);
 const amounts=()=>pickd.x.p?pickd.x.p.map(n=>Math.round(n*pickd.g/100)):mul(pickd.x.v,pickd.k);
-function choose(x){pickd=x.p?{x,g:usual(x)}:{x,k:1};showSheet(howMuch)}
-const total4=()=>{const v=amounts();return`<div class="tiles">${[[fmt(v[0]),"calories"],[v[1]+" g","protein"],[v[2]+" g","fibre"],[v[3]+" g","carbs"]].map(t=>`<div><span class="num">${t[0]}</span>${t[1]}</div>`).join("")}</div>${over(v[0])?`<p class="err" style="margin:0">That's more than what's left today.</p>`:""}`};
+function choose(x){if(x.part)return openPlate([{x:partBy(x.id),g:usualOf(partBy(x.id))}]);const m=x.mix&&mixRows(x);if(m)return openPlate(m,x.name,x.id);pickd=x.p?{x,g:usual(x)}:{x,k:1};showSheet(howMuch)}
+const total4=()=>fourTiles(amounts());
+const fourTiles=v=>{return`<div class="tiles">${[[fmt(v[0]),"calories"],[v[1]+" g","protein"],[v[2]+" g","fibre"],[v[3]+" g","carbs"]].map(t=>`<div><span class="num">${t[0]}</span>${t[1]}</div>`).join("")}</div>${over(v[0])?`<p class="err" style="margin:0">That's more than what's left today.</p>`:""}`};
 const howMuch=()=>{const {x}=pickd,say=pickd.k===undefined;
  return`<div class="sh">${title("How much?")}${x.own||x.id?`<p style="margin-top:8px"><b>${esc(x.name)}</b></p>`:`<label for="saveAs">Save it as</label><input id="saveAs" maxlength="40" autocomplete="off" value="${esc(pickd.name??x.name)}">${x.brand?`<p class="soft" style="margin-top:4px">${esc(x.brand)}</p>`:""}`}
  <div class="weigh small"><button data-a="less" data-d="-1" aria-label="Less">−</button><span class="num" id="gNow" aria-live="polite">${say?`${pickd.g} ${x.u}`:PORT(pickd.k)}</span><button data-a="less" data-d="1" aria-label="More">+</button></div>
@@ -1309,8 +1328,8 @@ const openHand=(name,code="",note="")=>{form={name,code,note};showSheet(handShee
 
 /* ---------- Adding it, and remembering it ---------- */
 // The picture it borrows: the closest thing in the app, a can for drinks, or a packet
-const likeness=(name,u)=>{const w=bareWords(name).map(stem),x=EVERYDAY.concat(FRUITS,SNACKS,TRAVEL,EXTRAS).find(e=>bareWords(e.name).map(stem).filter(y=>!SMALL.has(y)&&!SIZED.test(y)&&y!=="veg"&&y!=="or").every(y=>w.includes(y)));return x?x.id:u==="ml"?"can":"packet"};
-function keep(f){const id=f.code?"f"+f.code:nameKey(f.name);S.foods=S.foods||{};const {name,v,g,u,p,one,code,src}=f,pic=f.pic||likeness(name,u);S.foods[id]=Object.fromEntries(Object.entries({name,v,g,u,p,one,code,src,pic}).filter(([,x])=>x!==undefined&&x!==""&&x!==null));return id}
+const likeness=(name,u)=>{const w=bareWords(name).map(stem),x=PARTS.filter(p=>!p.fat&&!p.quiet).concat(EVERYDAY,FRUITS,SNACKS,TRAVEL,EXTRAS).find(e=>bareWords(e.name).map(stem).filter(y=>!SMALL.has(y)&&!SIZED.test(y)&&y!=="veg"&&y!=="or").every(y=>w.includes(y)));return x?(x.part?partPic(x):x.id):u==="ml"?"can":"packet"};
+function keep(f){const id=f.code?"f"+f.code:nameKey(f.name);S.foods=S.foods||{};const {name,v,g,u,p,one,code,src,mix}=f,pic=f.pic||likeness(name,u);S.foods[id]=Object.fromEntries(Object.entries({name,v,g,u,p,one,code,src,mix,pic}).filter(([,x])=>x!==undefined&&x!==""&&x!==null));return id}
 function eat(e,k=1){const b=eat.b||snap(),was=eaten(),m=seek.meal,cup=COFFEE.some(c=>c.id===e.id);eat.b=null;put(S.who,cup||(m&&day().done[S.who][m])?"":m,e,k);const got={...e,v:mul(e.v,k)};shut();buzz();toast(`${e.name} added`,b,(cup&&got.v[0]<10?"":remark(got,m,was))||(cup?cupsNote():""))}
 // Saves the food and today's entry as one step, so one Undo takes back both
 const eatNew=(f,v)=>{eat.b=snap();const id=keep(f);eat({id,name:f.name,v})};
@@ -1360,7 +1379,8 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam();e
 /* ---------- Taps ---------- */
 const readNum=s=>{const n=parseFloat(String(s).replace(",","."));return Number.isFinite(n)?n:NaN};
 const FIND_ACT={
- take:d=>{const s=served(anyFood(d.id)),t=times(s,+d.n||0);eat({id:s.id,name:t.name,v:s.v},t.k)},
+ // The first time someone has a plate the other person saved, it asks for their own amounts
+ take:d=>{const f=(S.foods||{})[d.id],m=f&&f.mix&&!f.mix[S.who]&&mixRows(f);if(m){openPlate(m,f.name,d.id);return 1}const s=served(anyFood(d.id)),t=times(s,+d.n||0);eat({id:s.id,name:t.name,v:s.v},t.k)},
  amount:d=>{const x=savedFoods().find(f=>f.id===d.id);choose(x||served(anyFood(d.id)));return 1},
  online:()=>{const q=seek.q,mine=seek;seek.web="busy";const e=$("#q");if(e&&matchMedia("(pointer:coarse)").matches)e.blur();showHits();lookUp(q).then(r=>{if(seek!==mine||seek.q!==q)return;seek.res=r;seek.web="done";showHits()},()=>{if(seek===mine&&seek.q===q){seek.web="off";showHits()}});return 1},
  webhit:d=>{choose(+d.i<0?seek.res.typical:seek.res.list[+d.i]);return 1},
@@ -1384,6 +1404,139 @@ document.addEventListener("submit",e=>{const id=e.target.id;
  if(id==="code"){const d=$("#digits").value.replace(/\D/g,"");if([8,12,13,14].includes(d.length)&&checks(d))gotCode(d);else camSay("That number doesn't look right. Type all the digits under the bars.")}
  if(id==="hand"){const n=plain($("#h-name").value,40),k=+$("#h-unit").value,c=readNum($("#h-cal").value)/k,p=$("#h-pro").value.trim()?readNum($("#h-pro").value):0,bad=!n?"Give it a name, so I can remember it.":!(c>=0&&c<=5000)?"Type the energy as a number, for example 180.":!(p>=0&&p<=300)||p*4>c*1.3+10?"That protein number looks too high for those calories.":"";
   if(bad){$("#h-err").textContent=bad;return}const v=[Math.round(c),Math.round(p),0,Math.max(0,Math.round(Math.min(c*.5,c-p*4)/4))];eatNew({name:n,v,code:form.code,src:"hand"},v);draw()}});
+
+"use strict";
+// Make your own plate: "100 g rice and 200 g paneer", weighed in grams and remembered for next time.
+// A saved plate is a food in S.foods with one more field, mix: what's on it, kept for each person,
+// because two people can eat the same dish in different amounts: {0:[["paneer",200],["ricecup",100]],1:[...]}
+
+/* ---------- What can go on a plate. p is for 100 g, cooked and ready to eat. Figures: figures/work_out.py ---------- */
+// g: the amount to start with, cup: grams in a cup or bowl, one: grams in one piece, grain: what it looks like at the side,
+// say: other ways to type it, alt: the other food it is easily mixed up with, quiet: not listed on its own when searching
+const PARTS=[
+ {id:"ricecup",name:"Cooked rice",short:"rice",p:[130,2.7,.4,28.2],g:150,cup:160,grain:"rice",say:"rice,white rice,basmati,basmati rice,plain rice,jeera rice,chawal,bhaat,bhat"},
+ {id:"brownrice",name:"Cooked brown rice",short:"brown rice",p:[123,2.7,1.6,25.6],g:150,cup:160,grain:"rice",say:"brown rice,brown basmati"},
+ {id:"roti",name:"Roti",p:[242,9.4,7.6,51.2],g:45,one:45,piece:["roti","rotis"],grain:"roti",say:"roti,chapati,phulka"},
+ {id:"breadslice",name:"Bread",p:[252,12.4,6,42.7],g:40,one:40,piece:["slice of bread","slices of bread"],unit:["slice","slices"],grain:"bread",pic:"toast",say:"bread,toast,wholemeal bread,brown bread"},
+ {id:"quinoa",name:"Cooked quinoa",short:"quinoa",p:[120,4.4,2.8,21.3],g:150,cup:185,grain:"rice",say:"quinoa"},
+ {id:"paneer",name:"Paneer",p:[305,18.9,0,2.4],g:100,cup:150,say:"paneer,panir,cottage cheese",alt:["paneercurry","Weighed with the gravy?","Count it as paneer curry"]},
+ {id:"paneercurry",name:"Paneer curry",p:[160,8,.7,4],g:200,cup:220,say:"paneer curry,paneer sabzi,paneer masala,paneer gravy,paneer butter masala,matar paneer,kadai paneer,shahi paneer",alt:["paneer","Only the paneer pieces?","Count it as plain paneer"]},
+ {id:"tofu",name:"Tofu",p:[89,9.4,1.2,2.4],g:100,cup:150,say:"tofu,soya paneer"},
+ {id:"dal",name:"Dal",p:[109,6,2.8,16.2],g:200,cup:200,pic:"daltadka+plain",say:"dal,daal,dhal,toor dal,masoor dal,moong dal,lentils,lentil"},
+ {id:"beancurry",name:"Rajma or chole curry",short:"rajma or chole",p:[118,5.7,5,17.4],g:200,cup:200,pic:"rajma+plain",say:"rajma,chole,chana masala,chickpea curry,kidney beans,chickpeas"},
+ {id:"sambarbowl",name:"Bowl of sambar",short:"sambar",p:[92,4.3,3.4,14.4],g:200,cup:200,pic:"sambar+plain",quiet:1,say:"sambar,sambhar"},
+ {id:"egg",name:"Boiled egg",short:"egg",p:[155,12.6,0,1.1],g:50,one:50,piece:["egg","eggs"],pic:"boiledegg",quiet:1,say:"egg,boiled egg,anda"},
+ {id:"eggmasala",name:"Egg curry, no rice or roti",short:"egg curry",p:[97,5.6,.8,3.7],g:250,cup:220,pic:"eggcurry+plain",quiet:1,say:"egg curry,anda curry"},
+ {id:"soyachunks",name:"Soya chunks, soaked",short:"soya chunks",p:[109,17.2,5.8,11.3],g:100,cup:100,pic:"soya+plain",say:"soya chunks,soya,soya nuggets,nutrela,soy chunks"},
+ {id:"chickenplain",name:"Cooked chicken",short:"chicken",p:[161,26.3,0,0],g:120,cup:140,say:"chicken,grilled chicken,roast chicken",alt:["chickengravy","Weighed with the gravy?","Count it as chicken curry"]},
+ {id:"chickengravy",name:"Chicken curry, no rice",short:"chicken curry",p:[117,13,.7,3.2],g:200,cup:220,pic:"chicken+plain",quiet:1,say:"chicken curry,chicken gravy,chicken masala",alt:["chickenplain","Only the chicken pieces?","Count it as plain chicken"]},
+ {id:"curd",name:"Curd",p:[63,5.2,0,7],g:100,cup:200,pic:"curdbowl",quiet:1,say:"curd,dahi,yoghurt,yogurt,raita"},
+ {id:"sabzi",name:"Vegetable sabzi",short:"sabzi",p:[85,2.5,2.6,11.3],g:150,cup:150,say:"sabzi,sabji,subzi,mixed vegetables,veg,vegetables,aloo gobi,bhindi"},
+ {id:"potatoboiled",name:"Boiled potato",short:"potato",p:[87,1.9,1.8,20.1],g:150,cup:150,say:"potato,aloo,boiled potato"},
+ {id:"spinach",name:"Cooked spinach",short:"spinach",p:[23,2.9,2.2,3.6],g:100,cup:180,say:"spinach,palak,saag"},
+ {id:"peas",name:"Cooked peas",short:"peas",p:[81,5.4,5.7,14.4],g:80,cup:145,say:"peas,matar,mutter,green peas"},
+ {id:"gravy",name:"Onion tomato gravy",short:"gravy",p:[95,1.2,1.8,7.6],g:100,cup:200,say:"gravy,masala,onion tomato gravy"},
+ {id:"saladbowl",name:"Salad",p:[23,.8,1.3,5.3],g:100,cup:100,pic:"salad",quiet:1,say:"salad,cucumber,kachumber"},
+ {id:"cheese",name:"Cheese",p:[393,23.3,0,3.6],g:20,one:20,piece:["slice of cheese","slices of cheese"],unit:["slice","slices"],pic:"cheeseslice",quiet:1,say:"cheese,cheddar"},
+ {id:"oil",name:"Oil",p:[884,0,0,0],g:4.5,one:4.5,piece:["tsp of oil","tsp of oil"],unit:["tsp","tsp"],fat:1,say:"oil,cooking oil,mustard oil,olive oil,tel"},
+ {id:"ghee",name:"Ghee",p:[876,.3,0,0],g:4.5,one:4.5,piece:["tsp of ghee","tsp of ghee"],unit:["tsp","tsp"],fat:1,say:"ghee"},
+ {id:"butter",name:"Butter",p:[717,.9,0,.1],g:5,one:5,piece:["tsp of butter","tsp of butter"],unit:["tsp","tsp"],fat:1,say:"butter,makhan"}];
+PARTS.forEach(x=>{x.part=1;x.aka=x.say.replace(/,/g," ");x.v=x.p.map(n=>Math.round(n*x.g/100))});
+const SUGGEST=["ricecup","roti","paneer","dal","sabzi","curd","oil","ghee","egg","saladbowl","beancurry","potatoboiled"];
+
+const partBy=id=>PARTS.find(x=>x.id===id);
+const partPic=x=>x.part?x.pic||x.id:face(x.id);
+// This phone remembers how much of each food its person last had
+const usualOf=x=>x.part?(S.usual||{})[x.id]||x.g:usual(x);
+const nice1=n=>String(Math.round(n*10)/10).replace(/^0\.5$/,"½").replace(/\.5$/,"½");
+// "Paneer, 200 g", or "2 rotis"
+const sayPart=(x,g)=>x.one&&x.piece?`${nice1(g/x.one)} ${x.piece[g>x.one?1:0]}`:`${x.name}, ${Math.round(g)} ${x.u||"g"}`;
+const sayShort=(x,g)=>x.one&&x.piece?sayPart(x,g):`${Math.round(g)} ${x.u||"g"} ${x.part?x.short||x.name.toLowerCase():x.name}`;
+const partFood=x=>{const g=usualOf(x);return{id:x.id,name:sayPart(x,g),v:sumUp([{x,g}]),part:1}};
+const sumUp=rows=>[0,1,2,3].map(i=>Math.round(rows.reduce((a,r)=>a+r.x.p[i]*r.g/100,0)));
+
+/* ---------- A saved plate ---------- */
+const four=a=>Array.isArray(a)&&a.length===4&&a.every(n=>Number.isFinite(n)&&n>=0);
+// What's on it for this person, or for whoever has had it. null if something on it isn't known here
+function mixRows(f){const m=f&&f.mix&&(f.mix[S.who]||f.mix[0]||f.mix[1]);if(!Array.isArray(m)||!m.length)return null;
+ const l=m.map(r=>{if(!Array.isArray(r))return null;const [id,g,o]=r,x=partBy(id)||(o&&four(o.p)&&o.name?{id:String(id),name:String(o.name).slice(0,60),p:o.p,u:o.u==="ml"?"ml":"g"}:null);return x&&g>0&&g<=3000?{x,g:+g}:null});return l.includes(null)?null:l}
+// "Paneer with rice", "Dal and sabzi with rotis"
+function callIt(rows){const solid=rows.filter(r=>!r.x.fat),l=[...(solid.length?solid:rows)].sort((a,b)=>b.x.p[0]*b.g-a.x.p[0]*a.g),say=r=>r.x.part?r.x.short||r.x.name.toLowerCase():r.x.name,main=l.filter(r=>!r.x.grain).map(say),side=l.filter(r=>r.x.grain).map(say),join=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a.at(-1);
+ const all=main.length&&side.length?join(main)+" with "+join(side):main.length+side.length===2?[...main,...side].join(" with "):join([...main,...side]),first=main.length&&side.length?`${main[0]} with ${side[0]}`:l.length?say(l[0]):"";
+ return big(all.length<=40?all:(first+" and more").slice(0,40))}
+// Its picture: the main food in the bowl, with rice, roti or curd beside it
+function pictureOf(rows){const l=[...rows].sort((a,b)=>b.x.p[0]*b.g-a.x.p[0]*a.g),main=l.find(r=>!r.x.grain&&!r.x.fat&&r.x.id!=="curd")||l.find(r=>!r.x.fat)||l[0],g=l.find(r=>r!==main&&r.x.grain),side=g?g.x.grain==="rice"?"rice":"roti":l.some(r=>r!==main&&r.x.id==="curd")?"curd":"plain";return partPic(main.x).split("+")[0]+"+"+side}
+function keepPlate(rows,name){const old=(S.foods||{})[nameKey(name)],mix={...(old&&old.mix||{}),[S.who]:rows.map(({x,g})=>x.part?[x.id,g]:[x.id,g,{name:x.name,p:x.p,u:x.u}])};return keep({name,v:sumUp(rows),mix,src:"plate",pic:pictureOf(rows)})}
+// Adds it to today. One food on its own is just that food. Two or more are saved as a plate
+function eatPlate(rows,name){eat.b=snap();rows.forEach(r=>{if(r.x.part)(S.usual=S.usual||{})[r.x.id]=r.g});
+ if(rows.length===1&&!name){const [{x,g}]=rows;return eat({id:x.id,name:sayPart(x,g),v:sumUp(rows)})}
+ const n=name||callIt(rows);eat({id:keepPlate(rows,n),name:n,v:sumUp(rows)})}
+
+/* ---------- Reading "100g rice and 200g paneer" ---------- */
+const FILLER=new Set("a an and of the with some in or my i we had have ate for on top plus cooked boiled steamed grilled plain fresh home homemade made around about approx approximately roughly nearly maybe may be like just only little bit also then today it was full small large big medium".split(" "));
+const UNITS={g:"g",gm:"g",gms:"g",gr:"g",gram:"g",grams:"g",grm:"g",ml:"g",kg:"kg",cup:"cup",cups:"cup",bowl:"cup",bowls:"cup",katori:"cup",katoris:"cup",plate:"cup",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",piece:"one",pieces:"one",slice:"one",slices:"one"};
+const COUNTS={half:.5,one:1,two:2,three:3,four:4,five:5,six:6};
+// Saved foods can go on a plate too, when their figures for 100 g are known
+const weighable=()=>[...PARTS,...savedFoods().filter(f=>f.p&&!f.mix)];
+const phrases=()=>weighable().flatMap(x=>(x.part?x.say.split(","):[bareWords(x.name).filter(w=>!SMALL.has(w)).join(" ")]).filter(Boolean).map(s=>({x,w:s.split(" ").map(stem)}))).sort((a,b)=>b.w.length-a.w.length);
+const alike=(a,b)=>a===b||(b.length>4&&a[0]===b[0]&&slips(a,b)<2);
+const gramsIn=(x,a)=>clamp(Math.round((a.u==="g"?a.n:a.u==="kg"?a.n*1000:a.u==="cup"?a.n*(x.cup||150):a.u==="tsp"?a.n*(x.fat?x.one:5):a.u==="tbsp"?a.n*(x.fat?x.one*3:15):x.one&&(a.u==="one"||a.n<=12)?a.n*x.one:a.n>=15?a.n:a.n*x.g)*10)/10,1,2000);
+function readPlate(q){const w=String(q).toLowerCase().replace(/½/g," 0.5 ").match(/\d*[.,]?\d+|[a-z\u0900-\u097f]+/g)||[],book=phrases(),seq=[],unknown=[];
+ for(let i=0;i<w.length;){const n=/\d/.test(w[i])?readNum(w[i]):COUNTS[w[i]];
+  if(n){const j=w[i+1]==="a"?i+2:i+1,u=UNITS[w[j]];seq.push({n,u});i=u?j+1:i+1;continue}
+  const hit=book.find(b=>b.w.every((y,j)=>w[i+j]&&alike(stem(w[i+j]),y)));
+  if(hit){seq.push({x:hit.x});i+=hit.w.length;continue}
+  if(UNITS[w[i]])seq.push({n:1,u:UNITS[w[i]]});else if(!FILLER.has(w[i]))unknown.push(w[i]);i++}
+ // "100 g rice" puts the amount first. "Rice 100 g, paneer 200 g" puts it after
+ const ahead=seq.length&&(!seq[0].x||!!seq.at(-1).x);seq.forEach((s,i)=>{if(s.x)return;const t=(ahead?[i+1,i-1]:[i-1,i+1]).find(j=>seq[j]&&seq[j].x&&!seq[j].a);if(t!==undefined)seq[t].a=s});
+ const rows=[];let given=true;seq.filter(s=>s.x).forEach(s=>{const g=s.a?gramsIn(s.x,s.a):usualOf(s.x),was=rows.find(r=>r.x.id===s.x.id);if(!s.a)given=false;if(was)was.g+=g;else rows.push({x:s.x,g})});
+ return{rows,given:given&&rows.length>0,unknown}}
+// Only when every word is understood, and it is more than one food or says how much
+const plateIn=q=>{const r=readPlate(q);return r.rows.length&&!r.unknown.length&&(r.rows.length>1||r.given)?r:null};
+function plateHit(q){const r=plateIn(q);if(!r)return null;const {rows,given}=r,one=rows.length===1,name=one?sayPart(rows[0].x,rows[0].g):callIt(rows);
+ if(!given&&savedFoods().some(f=>f.mix&&f.name===name))return null;
+ return{given,html:`<h3>${one?"In grams":"Your plate"}</h3><div class="hit"><button class="tap" data-a="${given?"plateEat":"plateOpen"}">${pic(pictureOf(rows))}<span><b>${esc(name)}</b>${numbers(sumUp(rows))}${one?"":`<small>${esc(rows.map(r=>sayShort(r.x,r.g)).join(", "))}${given?"":". Tap to set yours."}</small>`}</span></button><button class="link" data-a="plateOpen" aria-label="Change the amounts">Amount</button></div>`}}
+
+/* ---------- The card ---------- */
+let dishUp={rows:[],name:"",find:"",own:""};
+const unitOf=(x,g)=>x.one&&x.piece?(x.unit||x.piece)[g>x.one?1:0]:x.u||"g",amtOf=(x,g)=>x.one&&x.piece?Math.round(g/x.one*10)/10:Math.round(g);
+const plateName=()=>dishUp.name||(dishUp.rows.length>1?callIt(dishUp.rows):"");
+function openPlate(rows,name="",own=""){dishUp={rows:rows.map(r=>({...r})),name,find:"",own};showSheet(plateSheet)}
+const partChips=()=>{const q=dishUp.find.trim(),on=dishUp.rows.map(r=>r.x.id),l=(q?search(q,weighable(),8).map(o=>o.x):SUGGEST.map(partBy)).filter(x=>!on.includes(x.id)).slice(0,q?8:7);
+ return l.length?l.map(x=>`<button type="button" class="chip" data-a="partIn" data-id="${esc(x.id)}">+ ${esc(x.name)}</button>`).join(""):q?`<p class="soft">I don't have that one here. Find it with the search box and add it once. After that it shows up here too.</p>`:""};
+const plateTot=()=>dishUp.rows.length?fourTiles(sumUp(dishUp.rows)):`<p class="soft hint">Tap what's on your plate, then set the grams.</p>`;
+const plateSheet=()=>{const {rows,own}=dishUp;return`<form class="sh" id="plateForm" novalidate>${title(rows.length>1?"Your plate":rows.length?"How much?":"Make your own plate")}
+ <div class="parts">${rows.map(({x,g},i)=>`<div class="part">${pic(partPic(x))}<span><b>${esc(x.name)}</b><small><span id="pc${i}">${fmt(sumUp([{x,g}])[0])}</span> calories</small><button type="button" class="link" data-a="partOut" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></span>
+  <button type="button" class="x" data-a="partStep" data-i="${i}" data-d="-1" aria-label="Less ${esc(x.name)}">−</button><label class="amt"><input id="pg${i}" data-part="${i}" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" value="${amtOf(x,g)}" aria-label="${esc(x.name)}, how much"><small id="pu${i}">${unitOf(x,g)}</small></label><button type="button" class="x" data-a="partStep" data-i="${i}" data-d="1" aria-label="More ${esc(x.name)}">+</button>
+  ${x.alt&&!rows.some(r=>r.x.id===x.alt[0])?`<p class="soft">${x.alt[1]} <button type="button" class="link" data-a="partAlt" data-i="${i}">${x.alt[2]}</button></p>`:""}</div>`).join("")}</div>
+ <div id="sum" aria-live="polite">${plateTot()}</div>
+ ${rows.length?`<button class="btn full" style="margin-top:14px">${ic("check")}Add it</button><p class="err" id="plateErr" role="alert"></p>`:""}
+ <label for="pFind">${rows.length?"Anything else on the plate?":"What's on it?"}</label><input id="pFind" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" placeholder="Dal, curd, oil…" value="${esc(dishUp.find)}"><div class="row" id="pChips" style="margin-top:10px">${partChips()}</div>
+ ${rows.length>1?`<label for="pName">Save it as</label><input id="pName" maxlength="40" autocomplete="off" value="${esc(plateName())}">`:""}
+ <p class="soft" style="margin-top:14px">Weights are for cooked food. If you cooked with oil or ghee, add a teaspoon. These are estimates.${rows.length>1?` Next time this plate is one tap${window.PHONE&&PHONE.sharing()?", on both phones":""}.`:""}</p>
+ ${own?`<button type="button" class="link" data-a="forget" data-id="${esc(own)}">Forget this plate</button>`:""}<button type="button" class="link" ${own?`style="margin-left:18px"`:""} data-a="seekBack">Back to search</button></form>`};
+// Draws the card again without jumping to the top
+function rePlate(){const y=sheet.scrollTop;sheet.innerHTML=plateSheet();sheet.scrollTop=y;after()}
+// Only the numbers, so typing isn't interrupted
+function plateNums(i,typing){const {x,g}=dishUp.rows[i];$("#pc"+i).textContent=fmt(sumUp([{x,g}])[0]);$("#pu"+i).textContent=unitOf(x,g);if(!typing)$("#pg"+i).value=amtOf(x,g);$("#sum").innerHTML=plateTot();const e=$("#plateErr");if(e)e.textContent=""}
+const PLATE_ACT={
+ plateNew:()=>{openPlate(readPlate(seek.q).rows);return 1},
+ plateOpen:()=>{openPlate(readPlate(seek.q).rows);return 1},
+ plateEat:()=>{const r=plateIn(seek.q);if(r)eatPlate(r.rows,"")},
+ partIn:d=>{const x=weighable().find(y=>y.id===d.id);if(x){dishUp.rows.push({x,g:usualOf(x)});dishUp.find=""}rePlate();return 1},
+ partOut:d=>{dishUp.rows.splice(+d.i,1);rePlate();return 1},
+ partAlt:d=>{const r=dishUp.rows[+d.i];r.x=partBy(r.x.alt[0]);rePlate();return 1},
+ partStep:d=>{const r=dishUp.rows[+d.i],up=+d.d,x=r.x;if(x.one&&x.piece){const n=r.g/x.one,k=Math.min(n,n+up)<1?.5:1;r.g=clamp(Math.round((n+up*k)*2)/2,.5,40)*x.one}else{const s=Math.min(r.g,r.g+up*5)<20?5:10;r.g=clamp(Math.round((r.g+up*s)/s)*s,5,2000)}plateNums(+d.i);return 1}};
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.part!==undefined&&view===plateSheet){const i=+t.dataset.part,r=dishUp.rows[i],n=readNum(t.value);r.g=n>0?Math.min(2000,r.x.one&&r.x.piece?Math.min(n,40)*r.x.one:n):0;plateNums(i,true)}
+ if(t.id==="pFind"){dishUp.find=t.value;$("#pChips").innerHTML=partChips()}
+ if(t.id==="pName")dishUp.name=plain(t.value,40)});
+// Tapping a number selects it, so the new one can be typed straight over it
+document.addEventListener("focusin",e=>{if(e.target.dataset&&e.target.dataset.part!==undefined)setTimeout(()=>e.target.select(),0)});
+document.addEventListener("submit",e=>{if(e.target.id!=="plateForm")return;
+ if(document.activeElement&&document.activeElement.id==="pFind"){const c=$("#pChips [data-a=partIn]");if(dishUp.find.trim()&&c)PLATE_ACT.partIn(c.dataset);return}
+ const rows=dishUp.rows.filter(r=>r.g>0);if(!rows.length){$("#plateErr").textContent="Type how much you had.";return}
+ eatPlate(rows,rows.length>1?plain(dishUp.name,40):"");draw()});
 
 "use strict";
 const $=q=>document.querySelector(q);
@@ -1413,7 +1566,7 @@ const me=()=>S.people[S.who];
 const all=()=>S.people.map((_,i)=>i);
 const dishes=()=>[...DISHES,...S.mine];
 const dish=id=>dishes().find(d=>d.id===id);
-const food=id=>dish(id)||[...SNACKS,...BREAKFASTS,...TRAVEL,...BOOSTS,...COFFEE,...FRUITS,...EVERYDAY].find(x=>x.id===id);
+const food=id=>dish(id)||[...SNACKS,...BREAKFASTS,...TRAVEL,...BOOSTS,...COFFEE,...FRUITS,...PARTS,...EVERYDAY].find(x=>x.id===id);
 function day(key=today()){const d=S.days[key]=S.days[key]||{log:[],done:[],water:[],pick:null,cook:null,move:[]};d.move=d.move||[];all().forEach(i=>{d.move[i]=d.move[i]||0;d.log[i]=d.log[i]||[];d.done[i]=d.done[i]||{};d.water[i]=d.water[i]||0});return d}
 function person(o){return{name:"You",sex:"m",age:36,height:176,act:1.375,start:80,goal:74,pace:.5,care:false,holiday:false,breakfast:"shake",snack:"",burn:0,scale:1,weights:[],treat:"",trip:"",...o}}
 function sample(){ // Two made-up people with three weeks of history
@@ -1512,7 +1665,8 @@ function todayTab(){const d=day(),dn=d.done[S.who],tip=insights()[1]||insights()
  ${d.log[S.who].length?`<section class="card"><h3 style="margin-bottom:6px">Eaten so far</h3>${d.log[S.who].map((e,i)=>`<div class="log">${pic(face(e.id))}<div>${esc(e.name)}<br><span class="soft">${fmt(e.v[0])} calories, ${e.v[1]} g protein</span></div><button class="x" data-a="undo" data-i="${i}" aria-label="Remove ${esc(e.name)}">${ic("x")}</button></div>`).join("")}</section>`:""}${foot}</div>`}
 const moved=(i=S.who)=>{let n=0;for(let k=0;k<7;k++){const d=S.days[addDays(today(),-k)];n+=d&&d.move&&d.move[i]||0}return n};
 function moveCard(){const n=moved();return`<section class="card"><div class="between"><h3 class="with">${art("walk",38)}Movement</h3><span class="soft">${n} of 150 minutes in 7 days</span></div><div style="margin:12px 0">${fill(n/150,"var(--f)")}</div><div class="row">${[10,20,30].map(m=>`<button class="btn line tap" style="flex:1" data-a="move" data-n="${m}">${m} min</button>`).join("")}</div><p class="soft" style="margin-top:10px">A brisk walk counts. It doesn't add extra calories to eat, because your target already includes a normal day.</p><button class="switch" style="margin-top:14px" role="switch" aria-checked="${isBig()}" data-a="big"><span><b>Big training day</b><br><span class="soft">Much more than usual today? This adds ${BIG[0]} calories.</span></span><i></i></button></section>`}
-const hasPic=id=>id==="can"||id==="packet"||[...dishes(),...SNACKS,...BREAKFASTS,...EXTRAS,...TRAVEL,...BOOSTS,...COFFEE,...FRUITS,...EVERYDAY].some(x=>x.id===id);
+// "paneer+rice" is the paneer picture with rice beside it
+const hasPic=s=>{const [id,side,more]=String(s||"").split("+");return more===undefined&&(side===undefined||/^(rice|roti|curd|plain)$/.test(side))&&(id==="can"||id==="packet"||[...dishes(),...SNACKS,...BREAKFASTS,...EXTRAS,...TRAVEL,...BOOSTS,...COFFEE,...FRUITS,...PARTS,...EVERYDAY].some(x=>x.id===id))};
 const foot=`<p class="soft" style="margin-top:20px">Food numbers are rough estimates. This is general guidance, not medical advice.</p>`;
 
 const FILTERS={All:()=>true,"Quick, no soaking":d=>d.mins<=25&&!d.soak,"South Indian":d=>d.from==="south","Eastern UP":d=>d.from==="up","High protein":d=>d.v[1]>=30,"High fibre":d=>d.v[2]>=13,"Eggs or chicken":d=>d.need.some(n=>/^(Eggs|Chicken)$/.test(n)),Loved:d=>S.loved.includes(d.id)};
@@ -1678,7 +1832,7 @@ const ACT={
   const prev=latest(p),was=Math.max(0,...p.weights.map(w=>(p.start-w[1])/(p.start-p.goal||1)));p.weights.push([k,W0]);shut();buzz();const now=progress(p),hit=[1,.75,.5,.25].find(q=>now>=q&&was<q);toast(hit?(hit===1?"You did it. Goal reached!":`Milestone! ${hit*100}% of the way there`):"Weight saved",b,hit?"":weighNote(prev,W0))},
  profile:()=>{showSheet(profile(S.who,false));return 1},theme:d=>{S.theme=d.t;if(dress(wearing())){showTab();after()}document.querySelectorAll("[data-a=theme]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===d.t));save();return 1},
  solo:()=>{shut();toast("All set. Welcome to Rasoi.")},close:()=>{shut();return 1}};
-Object.assign(ACT,CHAT_ACT,NUDGE_ACT,TRAVEL_ACT,FIND_ACT);
+Object.assign(ACT,CHAT_ACT,NUDGE_ACT,TRAVEL_ACT,FIND_ACT,PLATE_ACT);
 // If tonight is already cooked, the meal goes on tomorrow instead
 function cookIt(id,b){const n=dish(id).name;S.out=S.out.filter(x=>!dish(id).need.includes(x));if(day().cook){S.swap[addDays(today(),1)]=id;toast(`Tonight is done, so ${n} is planned for tomorrow`,b)}else{day().pick=id;toast(`${n} is on tonight's menu`,b)}}
 function setKg(x){W0=Math.round(clamp(x,35,250)*10)/10;$("#kgNow").textContent=kg(W0);$("#kgSlide").value=W0}
@@ -1686,7 +1840,8 @@ document.addEventListener("click",e=>{if(e.target===sheet)return shut();const b=
 document.addEventListener("change",e=>{if(e.target.id==="photo"){const f=e.target.files[0];if(f){shut();askCoach(draft||(photoMeal?`This was my ${photoMeal}.`:""),f)}return}const c=e.target.dataset.c;if(c==="bought"){const n=e.target.dataset.n;S.bought=e.target.checked?[...S.bought,n]:S.bought.filter(x=>x!==n);if(e.target.checked)S.out=S.out.filter(x=>x!==n);draw()}});
 document.addEventListener("input",e=>{if(e.target.id==="kgSlide")setKg(+e.target.value);if(e.target.id==="ask")draft=e.target.value});
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="say")askCoach($("#ask").value);else if(e.target.id==="form")readForm(e.target)});
-sheet.addEventListener("close",()=>{view=null;letSleep();if(S.tab==="coach")draw()});
+// This arrives a moment late. If another card has opened by then, it must be left alone
+sheet.addEventListener("close",()=>{if(sheet.open)return;view=null;letSleep();if(S.tab==="coach")draw()});
 document.addEventListener("pointermove",e=>{const s=e.target.closest&&e.target.closest("#chart");if(!s)return;const p=me(),r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,a=p.weights[0][0],t=targets(p),span=Math.max(14,daysBetween(a,t.weeks?addDays(today(),Math.ceil(t.weeks*7)):addDays(today(),21)));
  const X=k=>12+daysBetween(a,k)/span*374,w=p.weights.reduce((b,q)=>Math.abs(X(q[0])-x)<Math.abs(X(b[0])-x)?q:b);$("#mark").innerHTML=`<line x1="${X(w[0])}" x2="${X(w[0])}" y1="20" y2="188" stroke="#fff" stroke-opacity=".6"/>`;$("#read").textContent=`${kg(w[1])} kg on ${nice(w[0])}`});
 
