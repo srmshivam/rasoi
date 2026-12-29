@@ -1278,11 +1278,11 @@ const kitchen=()=>`<div class="sh">${title("What's at home")}<p class="soft" sty
 const shop=()=>`<div class="sh">${title("Shopping list")}<p class="soft" style="margin:6px 0 10px">For tonight and the next five dinners. Tick what you have.</p>${shopping().map(([n,why])=>`<label class="check log" style="margin:0"><input type="checkbox" data-c="bought" data-n="${n}" ${S.bought.includes(n)?"checked":""}><span>${n}<br><span class="soft">${why.join(", ")}</span></span></label>`).join("")}</div>`;
 const swapSheet=key=>()=>`<div class="sh">${title(`${nice(key,{weekday:"long"})}'s dinner`)}<div class="two" style="margin-top:14px">${ranked().map(d=>`<button class="meal tap" data-a="setSwap" data-k="${key}" data-id="${d.id}">${pic(d.id)}<div><b>${d.name}</b><span class="soft">${d.mins} min, ${d.v[1]} g protein</span></div></button>`).join("")}</div></div>`;
 const opt=(list,v)=>list.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?"selected":""}>${b}</option>`).join("");
-const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act:1.375,goal:"",pace:.5,breakfast:i?"yoghurt":"shake",snack:i?"":"yoghurt",burn:0,scale:i?7:1,weights:[["",""]]}:S.people[i];
- return`<form class="sh" id="form" data-i="${i}" data-setup="${setup?1:""}" novalidate>${title(setup?(i?"Now your partner":"About you"):"Your details")}<p class="soft" style="margin-top:6px">${setup?"Two minutes, once. ":""}${window.PHONE?PHONE.where():db?"This is saved in your own private page.":"This stays on this device."}${ai?" When you ask the coach something, your numbers go to Claude, but not your name.":""}</p>
+const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act:1.375,goal:"",pace:.5,breakfast:i?"yoghurt":"shake",snack:i?"":"yoghurt",burn:0,scale:i?7:1,start:"",weights:[["",""]],...(window.PHONE?PHONE.typed():{})}:S.people[i],self=!i||(window.PHONE&&PHONE.self());
+ return`<form class="sh" id="form" data-i="${i}" data-setup="${setup?1:""}" novalidate>${title(setup?(self?"About you":"Now your partner"):S.people.length>1&&!(window.PHONE&&PHONE.sharing())?`${esc(p.name)}'s details`:"Your details")}<p class="soft" style="margin-top:6px">${setup?"Two minutes, once. ":""}${window.PHONE?PHONE.where():db?"This is saved in your own private page.":"This stays on this device."}${ai?" When you ask the coach something, your numbers go to Claude, but not your name.":""}</p>
  <label for="f-name">Name</label><input id="f-name" maxlength="16" value="${esc(p.name)}" autocomplete="off">
  <div class="two"><div><label for="f-age">Age</label><input id="f-age" inputmode="numeric" value="${p.age}"></div><div><label for="f-height">Height (cm)</label><input id="f-height" inputmode="decimal" value="${p.height}"></div></div>
- <div class="two"><div><label for="f-now">${setup?"Weight now (kg)":"Starting weight (kg)"}</label><input id="f-now" inputmode="decimal" value="${setup?"":p.start}"></div><div><label for="f-goal">Goal (kg)</label><input id="f-goal" inputmode="decimal" value="${p.goal}"></div></div>
+ <div class="two"><div><label for="f-now">${setup?"Weight now (kg)":"Starting weight (kg)"}</label><input id="f-now" inputmode="decimal" value="${p.start}"></div><div><label for="f-goal">Goal (kg)</label><input id="f-goal" inputmode="decimal" value="${p.goal}"></div></div>
  <label for="f-sex">Calorie formula to use</label><select id="f-sex">${opt([["m","Male"],["f","Female"],["x","Average of both"]],p.sex||(i?"f":"m"))}</select>
  <label for="f-act">A normal day</label><select id="f-act">${opt([[1.2,"Mostly sitting"],[1.375,"Some walking"],[1.55,"On my feet, or exercise 3 to 5 days"],[1.725,"Hard exercise most days"]],p.act)}</select>
  <label for="f-burn">Calories your watch says you burn a day, if you have one</label><input id="f-burn" inputmode="numeric" autocomplete="off" placeholder="Leave empty to use a formula" value="${p.burn||""}"><p class="soft" style="margin-top:5px">Use the monthly average for the whole day, not just workouts.</p>
@@ -1292,7 +1292,7 @@ const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act
  <label for="f-scale">Ask me to weigh in</label><select id="f-scale">${opt([[1,"Every morning"],[7,"Once a week"],[0,"Don't ask"]],scaleDays(p))}</select>
  <label class="check"><input type="checkbox" id="f-care" ${p.care?"checked":""}><span>I'm pregnant or breastfeeding, have a health condition, or have had an eating disorder. (I won't suggest eating less.)</span></label>
  <p class="err" id="err" role="alert"></p><button class="btn full">${setup?(i?"Finish":"Next"):"Save"}</button>
- ${setup&&i?`<button type="button" class="link" data-a="solo">Skip, just me for now</button>`:""}
+ ${setup&&!self?`<button type="button" class="link" data-a="solo">Skip, just me for now</button>`:""}
  ${setup?"":`<div class="sec"><h2>Colours</h2></div><div class="themes">${THEMES.map(([k,n,w,b])=>`<button type="button" data-a="theme" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${esc(b)}"></i>${n}<small>${w}</small></button>`).join("")}</div>${window.PHONE?PHONE.settings():""}`}</form>`};
 function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id).replace(",",".")),i=+f.dataset.i,setup=!!f.dataset.setup;
  const o={name:v("name")||(i?"Partner":"You"),age:n("age"),height:n("height"),start:n("now"),goal:n("goal"),sex:v("sex"),act:n("act"),pace:n("pace"),scale:n("scale"),breakfast:v("bf"),snack:v("snack"),burn:Math.round(parseFloat(v("burn").replace(/[, ]/g,"")))||0,care:$("#f-care").checked};
@@ -1301,6 +1301,8 @@ function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id)
  if(!setup){Object.assign(S.people[i],o);if(S.people[i].weights.length===1)S.people[i].weights[0][1]=o.start;shut();toast("Saved");draw(true);return}
  const p=person({...o,weights:[[realToday(),o.start]]});
  if(!i){stopLive();Object.assign(S,{chats:[],mine:[],sample:false,shift:0,hour:null,days:{},who:0,tab:"today",people:[p],out:[],swap:{},bought:[],loved:[],hidden:[],skip:0,ask:null});draw(true);showSheet(profile(1,true))}
+ else if(window.PHONE&&PHONE.joined(i,p))return;
+ else if(S.people[i]){shut();draw(true);toast(`${S.people[i].name} has already joined, so I kept their own details.`)}
  else{S.people[i]=p;if(window.PHONE)S.who=PHONE.mine();shut();draw(true);toast("All set. Welcome to Rasoi.")}}
 
 /* ---------- Taps ---------- */
@@ -1419,7 +1421,7 @@ function place(path,x){const [c,id]=path.split("/");
 const ORDER={home:0,people:1,days:2};
 function receive(list){let moved=false;const now=pack();
  list.map(([p,x])=>[p,shape(p,x||{})]).sort((a,b)=>ORDER[a[0].split("/")[0]]-ORDER[b[0].split("/")[0]]||(a[0]<b[0]?-1:1)).forEach(([path,x])=>{
-  const d=diff(known[path]||{},x);known[path]=x;if(!d)return;const was=now[path]||{},next=patch(was,d);if(same(sorted(was),sorted(next)))return;place(path,next);moved=true});
+  const d=diff(known[path]||{},x);known[path]=x;const lost=/^people\/p[01]$/.test(path)&&!S.people[+path.slice(8)];if(!d&&!lost)return;const was=now[path]||{},next=lost?x:patch(was,d);if(!lost&&same(sorted(was),sorted(next)))return;place(path,next);moved=true});
  return moved}
 const sorted=x=>isMap(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
 // What to send: the differences between this phone and what the database is known to hold
@@ -1462,7 +1464,7 @@ const explain=()=>{redrawSheet();if(trouble&&!(sheet.open&&sheet.innerText.inclu
 const stopLive2=()=>{liveNow=false;if(hush)hush();hush=null};
 const redrawSheet=()=>{if(view&&sheet.open)draw();else quiet()};
 const since=()=>addDays(realToday(),-60);
-function goLive(){if(liveNow)return;liveNow=true;trouble="";
+function goLive(){if(liveNow||S.sample)return;liveNow=true;trouble="";
  hush=api.listen(since(),list=>{if(receive(list)){if(back){back=null;$("#toast").classList.remove("on")}stale=sheet.open;quiet();save()}write(KNOWN,known)},failed);sendNow()}
 // First time on this phone: look at what's there before deciding anything
 let found={};
@@ -1470,8 +1472,12 @@ function lookFirst(){if(asking)return;asking=true;found={};const early=S.sample;
   if(Object.keys(found).some(p=>p.startsWith("people/")))return showSheet(whoAmI);
   if(S.sample){waiting=true;return showSheet(profile(0,true))}
   known={};setShare({on:true,who:S.who});goLive();if(!(view&&$("#form")))shut();quiet();toast("Sharing is on. Now sign in on the other phone.")})}
-function joinAs(i){const theme=S.theme;S={...fresh(),theme};known={};receive(Object.entries(found));S.who=Math.min(i,S.people.length-1);setShare({on:true,who:i});goLive();
- if(i>=S.people.length)showSheet(profile(i,true));else{shut();save();draw(true);toast(`Welcome, ${S.people[i].name}. Both phones now match.`)}}
+// Someone new fills in their details first. Until they finish, this phone takes nothing on and sends nothing,
+// so closing the app halfway can never leave it holding the other person's place
+let newForm=null;const isNew=()=>!!newForm&&view===newForm;   // true only while that very form is the open card
+function joinAs(i,p){if(!p&&!found["people/p"+i]){newForm=profile(i,true);showSheet(newForm);return}
+ newForm=null;sendNow();stopLive2();const theme=S.theme;S={...fresh(),theme};known={};receive(Object.entries(found));if(p)S.people[i]=p;Object.keys(S.days).forEach(k=>day(k));S.who=i;setShare({on:true,who:i});goLive();
+ shut();save();draw(true);toast(`Welcome, ${S.people[i].name}. Both phones now match.`)}
 
 /* ---------- Screens ---------- */
 const canShare=()=>!!api;
@@ -1480,14 +1486,18 @@ const welcome=()=>`<div class="sh"><div class="hello">${LOGO}<h2>Welcome to Raso
  <button class="btn full" data-a="own">Set it up</button>${canShare()?`<button class="btn line full" style="margin-top:10px" data-a="signin">My partner has already set it up</button>`:""}${installer?`<button class="btn line full" style="margin-top:10px" data-a="install">Install Rasoi on this phone</button>`:""}<button class="link" data-a="close">Look around first, with made-up people</button></div>`;
 const whoAmI=()=>{const n=["p0","p1"].filter(p=>found["people/"+p]).length;return`<div class="sh">${title("Which one is you?")}<p class="soft" style="margin:8px 0 16px">This phone will open on your own day. You can still switch to see the other person's.</p>
  ${[0,1].filter(i=>i<n).map(i=>`<button class="btn full" style="margin-bottom:10px" data-a="iAm" data-i="${i}">${esc(found["people/p"+i].name||"Person "+(i+1))}</button>`).join("")}${n<2?`<button class="btn line full" data-a="iAm" data-i="1">I'm new here</button>`:""}
- ${S.sample?"":`<p class="soft" style="margin-top:14px">The shared numbers will replace the ones on this phone.</p><button class="link" data-a="backup">Back up this phone first</button>`}</div>`};
+ ${S.sample||share.on?"":`<p class="soft" style="margin-top:14px">The shared numbers will replace the ones on this phone.</p><button class="link" data-a="backup">Back up this phone first</button>`}</div>`};
 const PHONE=window.PHONE={
  // One quiet row on the first screen
  row(){if(S.sample||!api)return null;if(share.on&&!user&&share.gone)return["dabba","Sharing has paused","Sign in to match the other phone again",["signin","Sign in"],"later"];
   return!share.on&&!share.later?["dabba","Two phones, one kitchen?","Share Rasoi with your partner",["shareInfo","Share"],"later"]:null},
- settings(){return`<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p><button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
+ settings(){return`<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
   <div class="row" style="margin-top:12px">${installer?`<button type="button" class="btn line" data-a="install">Install on this phone</button>`:""}<button type="button" class="btn line" data-a="backup">Back up</button><button type="button" class="btn line" data-a="restore">Restore</button></div><p class="soft" style="margin-top:8px">${share.on?"A shared copy is kept online. Back up now and then as well.":"Your numbers are only on this phone, so back up now and then."}</p>`},
- where:()=>share.on?"This is shared with your partner's phone.":"This stays on this phone.",
+ // Whose form this is: someone joining a kitchen that's already there writes about themselves, not their partner
+ self:isNew,joined(i,p){if(!isNew())return false;joinAs(i,p);return true},sharing:()=>share.on,
+ // Someone new who has already typed their details on this phone doesn't type them again
+ typed:()=>isNew()&&!share.on&&!S.sample?{...S.people[S.who],start:latest(S.people[S.who])[1]}:{},
+ where:()=>share.on||isNew()?"This is shared with your partner's phone.":"This stays on this phone.",
  mine:()=>Math.min(share.on?share.who:S.who,S.people.length-1),
  coachNote:"Quick built-in answers. For anything else, pass your question and today's numbers to the Claude app.",
  lost:"I only have set answers here, and that isn't one of them. Tap Ask Claude, and I'll pass your question and today's numbers on.",
@@ -1502,7 +1512,9 @@ const askNow=()=>{const said=chat().filter(m=>m.me).pop();return(draft||(said&&s
 const PHONE_ACT={
  welcome:()=>{showSheet(welcome);return 1},shareInfo:()=>{showSheet(shareInfo);return 1},later:()=>{setShare({later:true,gone:false})},
  signin:()=>{trouble="";joining=!share.on;api.signIn().then(()=>{if(user&&joining)lookFirst()}).catch(e=>{joining=false;if(!/closed|cancelled/.test(e&&e.code||"")){trouble=/blocked/.test(e&&e.code||"")?"Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.":"Sign-in didn't work. Check your connection, then try again."}explain()});return 1},
- iAm:d=>{joinAs(+d.i);return 1},
+ iAm:d=>{joinAs(+d.i);return 1},notMe:()=>{showSheet(looking);lookFirst();return 1},
+ // On shared phones this always opens your own details, even while you're looking at the other person's day
+ profile:()=>{if(share.on&&!S.people[share.who]){showSheet(looking);lookFirst()}else showSheet(profile(share.on?share.who:S.who,false));return 1},
  stopShare:()=>{sendNow();stopLive2();setShare({on:false,later:true});user=null;api.signOut().catch(()=>{});shut();toast("Sharing is off on this phone. Your numbers are still here.")},
  install:()=>{if(installer){installer.prompt();installer=null}shut();return 1},
  backup:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"rasoi",saved:new Date().toISOString(),S})],{type:"application/json"}));a.download=`rasoi-backup-${realToday()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Backup saved to your downloads");return 1},
@@ -1514,6 +1526,8 @@ function bringBack(t){let x;try{x=JSON.parse(t)}catch(e){x=null}const n=x&&x.app
 /* ---------- Starting up ---------- */
 async function startPhone(){
  if("speechSynthesis"in window)voice={speak:async t=>{speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t),{lang:"en-IN",rate:.95}))}};
+ // Sharing on but only made-up people here: an older version was closed halfway through joining. Start again from the question
+ if(S.sample&&share.on)setShare({on:false});
  if(S.sample){S.hour=null;draw()}else if(share.on){S.who=PHONE.mine();draw()}
  known=share.on?read(KNOWN,{}):{};
  const want=location.search.slice(1);if(S.sample)showSheet(welcome);else if(want==="add")ACT.extra({m:""});else if(want==="weigh")ACT.weigh();
@@ -1521,7 +1535,7 @@ async function startPhone(){
  if("serviceWorker"in navigator&&!window.FAKE_CLOUD)navigator.serviceWorker.register("sw.js").catch(()=>{});
  try{api=window.FAKE_CLOUD?window.FAKE_CLOUD():CLOUD?await firebase(CLOUD):null}catch(e){api=null}   // no internet and no saved copy yet: this phone still works alone
  if(!api)return;
- api.onUser(u=>{user=u;if(u){setShare({gone:false});if(share.on)goLive();else if(joining)lookFirst()}else if(share.on){stopLive2();setShare({gone:true})}redrawSheet()});redrawSheet()}
+ api.onUser(u=>{user=u;if(u){setShare({gone:false});if(share.on)goLive();else if(joining||(S.sample&&!waiting))lookFirst()}else if(share.on){stopLive2();setShare({gone:true})}redrawSheet()});redrawSheet()}
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installer=e;redrawSheet()});
 
 Object.assign(ACT,PHONE_ACT);begin();startPhone();
