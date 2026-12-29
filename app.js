@@ -807,7 +807,7 @@ const CHAT_ACT={
  hear:d=>{voice.speak(chat()[+d.i].t.replace(/\*\*/g,"").slice(0,1900)).catch(e=>{if(e&&e.code==="not_granted"){voice=null;draw()}});return 1},
  mic:()=>{if(hearing)ears.stop().catch(()=>{});else ears.start().catch(e=>{if(e&&e.code==="not_granted"){ears=null;draw()}});return 1},
  act:d=>{const b=snap(),was=eaten(),a=chat()[+d.i].acts[+d.n];if(a.done)return;
-  if(a.do==="log"){const own=a.say&&plateIn(a.say);if(own&&own.rows.length>1)a.id=keepPlate(own.rows,a.name);(a.both?all():[S.who]).forEach(i=>put(i,a.meal&&!day().done[i][a.meal]?a.meal:"",{id:a.id||"",name:a.name,v:a.v},1));a.done=1;buzz();toast(`${a.name} added`,b,remark({id:a.id||"",name:a.name,v:a.v},a.meal,was));return}
+  if(a.do==="log"){const own=a.say&&plateIn(a.say);if(own&&own.rows.length>1)a.id=keepPlate(own.rows,a.name);const e={id:a.id||"",name:a.name,v:a.v},to=i=>a.meal||ai?(a.meal&&!day().done[i][a.meal]?a.meal:""):slotFor(e,"",i),mine=to(S.who);(a.both?all():[S.who]).forEach(i=>put(i,to(i),e,1));a.done=1;buzz();toast(`${a.name} added${mine&&!a.meal&&mine!=="snack"?` as ${mine}`:""}`,b,remark(e,mine,was));return}
   let id=a.id;if(a.do==="save"){id="my"+Date.now().toString(36);const x={...a.dish,id};S.mine.push(x);PAINT.add(x);chat()[+d.i].acts[+d.n]={do:"cook",id};showSheet(recipe(id));toast(`${x.name} saved to your meals`,b);return}
   a.done=1;cookIt(id,b)}};
 
@@ -1086,7 +1086,7 @@ const TRAVEL_ACT={
  tripOff:d=>{const b=snap();(d.v?all():[S.who]).forEach(i=>{S.people[i].trip="";S.people[i].holiday=false});shut();scrollTo(0,0);toast("Welcome home. Ghar ka khaana is back.",b)},
  duo:d=>{S.duo=!!d.v},plate:d=>{plate=+d.k},look:d=>{plate=1;showSheet(tripFood(d.id));return 1},outside:d=>{plate=1;newSeek(d.m||"");showSheet(tripSheet(d.m||""));return 1},
  had:d=>{const b=snap(),was=eaten(),m=d.m||"",x=anyFood(d.id),size=PLATES.find(q=>q[0]===plate)[1].toLowerCase(),e={id:x.id,name:x.name+(plate===1?"":`, ${size}`),v:x.v},who=S.duo===false?[S.who]:table(m);
-  who.forEach(i=>put(i,m&&!day().done[i][m]?m:"",e,plate));e.v=mul(x.v,plate);plate=1;shut();buzz();toast(`${x.name} added${who.length>1?" for both of you":""}`,b,remark(e,m,was))},
+  const got={...e,v:mul(x.v,plate)},mine=slotFor(got,m,S.who,seek.auto);who.forEach(i=>put(i,slotFor(got,m,i,seek.auto),e,plate));plate=1;shut();buzz();toast(`${x.name} added${mine&&mine!==m&&mine!=="snack"?` as ${mine}`:""}${who.length>1?" for both of you":""}`,b,remark(got,mine,was))},
  boost:d=>{const b=snap(),was=eaten(),x=anyFood(d.id);put(S.who,"",x,1);buzz();const n=lightBy();toast(`${x.name} added`,b,left()[0]<0?remark(x,"",was):away()?"That helps. Travel food is often light on it.":n?`About ${n} g of protein still to find.`:`Protein sorted for today. ${line("protein")}`)}};
 document.addEventListener("change",e=>{if(e.target.id==="t-home")trip.home=e.target.value});
 
@@ -1140,14 +1140,14 @@ const scaleDays=p=>p.scale??1;   // 1 every day, 7 once a week, 0 never
 const weighDue=(p=me())=>!p.care&&!onTrip(p)&&scaleDays(p)>0&&daysBetween(latest(p)[0],today())>=scaleDays(p)&&!(day().noscale||[])[S.people.indexOf(p)];
 // Only if they used the app yesterday but dinner is blank
 const nightKey=()=>addDays(today(),-1);
-const nightBlank=()=>{const d=S.days[nightKey()];return hour()<16&&!!d&&!!(d.log[S.who]||[]).length&&!(d.done[S.who]||{}).dinner};
+const nightBlank=()=>{const d=S.days[nightKey()];return hour()<16&&!!d&&!!(d.log[S.who]||[]).length&&!(d.done[S.who]||{}).dinner&&!nightMeal(d)};
 function ping(){const row=(a,b,s,btn,x)=>`<div class="ping">${art(a,36)}<span><b>${b}</b><small>${s}</small></span><button class="btn" data-a="${btn[0]}">${btn[1]}</button><button class="shoo" data-a="${x}" aria-label="Not today">${ic("x")}</button></div>`;
  const own=window.PHONE&&PHONE.row();if(own)return row(...own);
  if(weighDue()){const [k,w]=latest(me()),n=daysBetween(k,today()),am=hour()<12;return row("scale",line(am?"weigh":"weighlate"),am?`Last time: ${kg(w)} kg, ${n===1?"yesterday":n+" days ago"}`:"Or do it tomorrow, before breakfast",["weigh","Weigh in"],"noscale")}
  if(nightBlank())return row("protein","Last night's dinner is blank",away()?"Fill it in, so your week adds up":lunchDish()?"Did you have it?":"It sets today's lunch too",["night","Fill it in"],"nightNone");
  return""}
-const nightSheet=()=>{const road=away(S.who,nightKey()),y=S.days[nightKey()]||{},first=[y.cook,y.pick,S.swap[nightKey()]].filter(Boolean),list=road?MENU.main[1].map(anyFood):[...new Set([...first,...ranked().map(d=>d.id)])].map(dish).filter(Boolean),other=road?[]:EXTRAS.filter(e=>e.id==="eatout"||e.id==="pizza");
- return`<div class="sh">${title("What was dinner last night?")}<button class="btn line full" style="margin:14px 0" data-a="nightNone">I didn't have dinner</button><div class="two">${[...other,...list].map(d=>`<button class="meal tap" data-a="fillNight" data-id="${d.id}">${pic(d.id)}<div><b>${d.name}</b></div></button>`).join("")}</div></div>`};
+const nightSheet=()=>{const road=away(S.who,nightKey()),y=S.days[nightKey()]||{},first=[y.cook,y.pick,S.swap[nightKey()]].filter(Boolean),list=road?MENU.main[1].map(anyFood):[...new Set([...first,...ranked().map(d=>d.id)])].map(dish).filter(Boolean),own=road?[]:byHabit(savedFoods().filter(f=>f.mix&&!SIPS.includes(f.pic))).slice(0,6),other=road?[]:EXTRAS.filter(e=>e.id==="eatout"||e.id==="pizza");
+ return`<div class="sh">${title("What was dinner last night?")}<button class="btn line full" style="margin:14px 0" data-a="nightNone">I didn't have dinner</button><div class="two">${[...own,...other,...list].map(d=>`<button class="meal tap" data-a="fillNight" data-id="${esc(d.id)}">${pic(face(d.id))}<div><b>${esc(d.name)}</b></div></button>`).join("")}</div></div>`};
 
 /* ---------- A comment on what was just added ---------- */
 const CHEATS=["samosa","sweet","pizza","eatout","biscuits"];
@@ -1285,7 +1285,7 @@ async function lookCode(code){const mine=savedFoods().find(f=>f.code&&+f.code===
 
 /* ---------- The search box on the + card ---------- */
 let seek={q:"",meal:"",web:"",res:null};
-const newSeek=(meal,q="")=>{seek={q,meal,web:"",res:null}};
+const newSeek=(meal,q="")=>{seek={q,meal,web:"",res:null,auto:false}};
 const seekBar=()=>`<form id="seek" class="seek" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Search any food" aria-label="Search any food" value="${esc(seek.q)}"><button type="button" class="x" data-a="scan" aria-label="Scan a barcode">${ic("scan")}</button></form>`;
 const over=c=>c>0&&c>(me().treat===today()?1e9:left()[0]);
 const numbers=(v,more="")=>`<small class="${over(v[0])?"over":""}">${fmt(v[0])} calories${over(v[0])?", over today":v[1]?`, ${v[1]} g protein`:""}${more}</small>`;
@@ -1331,7 +1331,7 @@ const openHand=(name,code="",note="")=>{form={name,code,note};showSheet(handShee
 // The picture it borrows: the closest thing in the app, a can for drinks, or a packet
 const likeness=(name,u)=>{const w=bareWords(name).map(stem),x=PARTS.filter(p=>!p.fat&&!p.quiet).concat(EVERYDAY,FRUITS,SNACKS,TRAVEL,EXTRAS).find(e=>bareWords(e.name).map(stem).filter(y=>!SMALL.has(y)&&!SIZED.test(y)&&y!=="veg"&&y!=="or").every(y=>w.includes(y)));return x?(x.part?partPic(x):x.id):u==="ml"?"can":"packet"};
 function keep(f){const id=f.code?"f"+f.code:nameKey(f.name);S.foods=S.foods||{};const {name,v,g,u,p,one,code,src,mix}=f,pic=f.pic||likeness(name,u);S.foods[id]=Object.fromEntries(Object.entries({name,v,g,u,p,one,code,src,mix,pic}).filter(([,x])=>x!==undefined&&x!==""&&x!==null));return id}
-function eat(e,k=1){const b=eat.b||snap(),was=eaten(),m=seek.meal,cup=COFFEE.some(c=>c.id===e.id);eat.b=null;put(S.who,cup||(m&&day().done[S.who][m])?"":m,e,k);const got={...e,v:mul(e.v,k)};shut();buzz();toast(`${e.name} added`,b,(cup&&got.v[0]<10?"":remark(got,m,was))||(cup?cupsNote():""))}
+function eat(e,k=1){const b=eat.b||snap(),was=eaten(),cup=COFFEE.some(c=>c.id===e.id),{m,as}=addAs(e,seek.meal,k);eat.b=null;const got={...e,v:mul(e.v,k)};shut();buzz();toast(`${e.name} added${as}`,b,(cup&&got.v[0]<10?"":remark(got,m,was))||(cup?cupsNote():""))}
 // Saves the food and today's entry as one step, so one Undo takes back both
 const eatNew=(f,v)=>{eat.b=snap();const id=keep(f);eat({id,name:f.name,v})};
 
@@ -1604,7 +1604,31 @@ function load(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&x.peop
 const bf=p=>{const f=BREAKFASTS.find(b=>b.id===p.breakfast);if(f)return f;const own=(S.foods||{})[p.breakfast],r=own&&mixRows(own,S.people.indexOf(p));return own?{...own,id:p.breakfast,v:r?sumUp(r):own.v}:BREAKFASTS[0]};
 // Each entry has its own name (u), so two phones can add to one day. A meal's name is the meal, so it can't be counted twice
 const uniq=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function put(i,meal,food,k,key=today()){const d=day(key),u=meal&&!d.log[i].some(e=>e.meal===meal)?meal:uniq();d.log[i].push({id:food.id,name:food.name,v:mul(food.v,k),meal,u,t:Date.now()});if(meal)d.done[i][meal]=true}
+function put(i,meal,food,k,key=today()){const d=day(key),u=meal&&!d.log[i].some(e=>e.meal===meal)?meal:uniq();d.log[i].push({id:food.id,name:food.name,v:mul(food.v,k),meal,u,t:Date.now()});if(meal)d.done[i][meal]=true;if(meal==="dinner"&&!d.cook&&dish(food.id)&&!away(i,key))d.cook=food.id}
+
+/* ---------- Which meal it was ---------- */
+// Food added with + has no meal chosen, so the time and the kind of food decide. A wrong guess can be changed in "Eaten so far"
+const MAINS="pizza eatout upma thepla dhokla momos vadapav maggi toast sandwich cornflakes vegburger pasta friedrice noodles".split(" "),SIPS=["shake","scoop","milkglass","can"];
+// A meal, not a snack, sweet, fruit or drink. e.v is for everything they had
+function mealish(e){const id=e.id,f=(S.foods||{})[id],x=partBy(id),c=cheatKind(e);
+ if(dish(id)||MAINS.includes(id)||MENU.main[1].includes(id)||(MENU.breakfast[1].includes(id)&&!SNACKS.some(s=>s.id===id)))return true;
+ if(x?x.drink||x.fat:food(id)||EXTRAS.some(s=>s.id===id))return false;
+ return e.v[0]>=250&&(!c||MAINS.includes(c))&&!(f&&(f.u==="ml"||SIPS.includes(f.pic)))}
+// meal: the one they were asked about, or "". auto: "snack" was only assumed from the time
+function slotFor(e,meal="",i=S.who,auto=false){const dn=day().done[i],h=hour(),p=S.people[i],f=(S.foods||{})[e.id],free=m=>dn[m]?"":m,big=mealish(e);
+ if(COFFEE.some(c=>c.id===e.id))return"";
+ if(meal&&!(auto&&big))return free(meal);
+ if(e.id===p.breakfast&&!dn.breakfast&&h>=4&&h<15)return"breakfast";
+ if(h>=4&&h<11)return big||(f&&f.mix&&e.v[0]>=150)?free("breakfast"):"";
+ return(big&&h>=11&&free(h<17?"lunch":"dinner"))||(h>=16&&h<18?free("snack"):"")}
+// Adds it for this person, and says which meal it went to when they weren't asked
+function addAs(e,meal,k=1){const m=slotFor({...e,v:mul(e.v,k)},meal,S.who,seek.auto);put(S.who,m,e,k);return{m,as:m&&m!==meal&&m!=="snack"?` as ${m}`:""}}
+// Dinner that day: ticked as dinner, or a meal added that evening before + could tell
+const nightMeal=(d,i=S.who)=>{const l=(d&&d.log[i])||[];return l.find(e=>e.meal==="dinner")||[...l].reverse().find(e=>!e.meal&&mealish(e)&&new Date(e.t).getHours()>=17)};
+const untick=(d,i,m)=>{if(m&&!d.log[i].some(e=>e.meal===m))delete d.done[i][m];if(m==="dinner"&&!d.log.some(l=>l.some(e=>e.meal==="dinner"&&e.id===d.cook)))d.cook=null};
+const COUNTS_AS=[["breakfast","Breakfast"],["lunch","Lunch"],["snack","Evening snack"],["dinner","Dinner"],["","Extra"]],countsAs=m=>COUNTS_AS.find(x=>x[0]===(m||""))[1];
+let again="";   // the entry being changed
+const asSheet=()=>{const e=day().log[S.who].find(x=>x.u===again);return`<div class="sh">${title("Count it as")}${e?`<p class="soft" style="margin:6px 0 12px">${esc(e.name)}, ${fmt(e.v[0])} calories</p><div class="picks">${COUNTS_AS.map(([m,n])=>`<button type="button" class="pick" data-a="setMeal" data-m="${m}" aria-pressed="${(e.meal||"")===m}"><b>${n}</b></button>`).join("")}</div>`:""}</div>`};
 
 /* ---------- Choosing meals ---------- */
 const eaten=(i=S.who)=>total(day().log[i]);
@@ -1614,10 +1638,13 @@ const isBig=(i=S.who,key=today())=>!!(S.days[key]&&S.days[key].big&&S.days[key].
 const aim=(i=S.who)=>targets(S.people[i]).v.map((x,n)=>x+(isBig(i)?BIG[n]:0));
 const left=()=>{const e=eaten();return aim().map((t,i)=>t-e[i])};
 // A tenth of the day is kept for an evening snack and chai
-function portion(i,d){const p=S.people[i],t=aim(i)[0];return clamp(near((t-bf(p).v[0]-t*.1)/2/d.v[0],.25),.75,1.75)}
+function portion(i,d){if(d.own)return 1;const p=S.people[i],t=aim(i)[0];return clamp(near((t-bf(p).v[0]-t*.1)/2/d.v[0],.25),.75,1.75)}
 const PT={.75:"¾ portion",1:"1 portion",1.25:"1¼ portions",1.5:"1½ portions",1.75:"1¾ portions"};
-const lunchDish=()=>dish((S.days[addDays(today(),-1)]||{}).cook);
-const planned=(i,m)=>{if(away(i))return roadMeal(i,m);if(m==="breakfast")return bf(S.people[i]).v;const d=m==="lunch"?lunchDish():tonight();return d?mul(d.v,portion(i,d)):[550,20,7,70]};
+// Last night's dinner: the dish they cooked, or the plate this person made, in the same amounts
+const lunchDish=(i=S.who)=>{const d=S.days[addDays(today(),-1)],c=d&&dish(d.cook);if(c||!d)return c;const e=nightMeal(d,i),f=e&&savedFoods().find(x=>x.id===e.id);return f&&f.mix&&!SIPS.includes(f.pic)&&!away(i,addDays(today(),-1))?{...f,v:e.v}:undefined};
+// A plate is only shared when the other person had the same one
+const sameLunch=(i,f)=>!f||!f.own||(lunchDish(i)||{}).id===f.id;
+const planned=(i,m)=>{if(away(i))return roadMeal(i,m);if(m==="breakfast")return bf(S.people[i]).v;const d=m==="lunch"?lunchDish(i):tonight();return d?mul(d.v,portion(i,d)):[550,20,7,70]};
 const pendingCal=()=>["breakfast","lunch","dinner"].reduce((a,m)=>a+(day().done[S.who][m]?0:planned(S.who,m)[0]),0);
 function gap(i){const e=eaten(i),dn=day().done[i];return aim(i).map((t,n)=>Math.max(0,t-e[n]-(dn.breakfast?0:planned(i,"breakfast")[n])-(dn.lunch?0:planned(i,"lunch")[n])))}
 const possible=d=>!S.hidden.includes(d.id)&&!d.need.some(n=>S.out.includes(n));
@@ -1655,12 +1682,12 @@ function hero(){
  else if(sn){const l=left()[0]-(d.done[S.who].dinner?0:planned(S.who,"dinner")[0]);img=name=sn.id;top=`${hi}${n}. ${mealLine("snack")}`;title=esc(sn.name);sub=l<sn.v[0]-40?`Only ${sn.v[0]} calories. You're close to today's limit, so keep it light.`:`Ready in ${takes(sn)}. About ${sn.v[0]} calories, ${sn.v[1]} g protein, ${sn.v[2]} g fibre`;
   btns=`<button class="btn" data-a="ate" data-m="snack">${ic("check")}I had this</button><button class="btn glass" data-a="moreSnack">Show another</button><button class="btn glass" data-a="snack" data-id="${sn.id}" data-m="snack">How to make it</button><button class="btn glass" data-a="skip" data-m="snack">Not today</button>`}
  else if(m&&m!=="snack"){const f=m==="breakfast"?bf(me()):m==="lunch"?lunchDish():tonight();
-  const both=S.people.length>1&&m!=="breakfast"&&S.people.some((_,i)=>i!==S.who&&!away(i)&&!d.done[i][m]);
+  const both=S.people.length>1&&m!=="breakfast"&&S.people.some((_,i)=>i!==S.who&&!away(i)&&!d.done[i][m]&&sameLunch(i,f));
   top=`${hi}${n}. ${mealLine(m,f)}`;
   const inIt=m==="breakfast"&&mixRows(f);
    if(f){img=name=face(f.id);title=esc(full(f));sub=m==="breakfast"?`About ${fmt(f.v[0])} calories, ${f.v[1]} g protein${inIt?`<br>${esc(inIt.slice(0,5).map(r=>sayShort(r.x,r.g)).join(", "))}`:""}`:`${PT[portion(S.who,f)]}${m==="lunch"?" from last night":`, ready in ${takes(f)}`}`;
    btns=`<button class="btn" data-a="ate" data-m="${m}" data-both="${both?1:""}">${ic("check")}${both?"We both had this":"I had this"}</button>${both?`<button class="btn glass" data-a="ate" data-m="${m}">Just me</button>`:""}<button class="btn glass" data-a="extra" data-m="${m}">Something else</button>${inIt?`<button class="btn glass" data-a="bfEdit">Change amounts</button>`:m==="breakfast"?`<button class="btn glass" data-a="snack" data-id="${f.id}" data-m="breakfast">How to make it</button>`:""}<button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}
-  else{img="eatout";title=m==="lunch"?"Nothing was cooked last night":"Nothing fits what's at home";sub="Tell me what you had instead.";btns=`<button class="btn" data-a="extra" data-m="${m}">Add what I ate</button><button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}}
+  else{img="eatout";title=m==="lunch"?nightMeal(S.days[addDays(today(),-1)])?"What was lunch?":"Nothing was cooked last night":"Nothing fits what's at home";sub=m==="lunch"&&title==="What was lunch?"?"Tell me what you had.":"Tell me what you had instead.";btns=`<button class="btn" data-a="extra" data-m="${m}">Add what I ate</button><button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}}
  else if(d.done[S.who].dinner){const c=dish(d.cook);img=c?c.id:"yoghurt";top=`${hi}${n}`;title="That's all your meals";sub=closing();btns=c?`<button class="btn glass" data-a="recipe" data-id="${c.id}">Tomorrow's lunch: ${esc(c.name)}</button>`:""}
  else{const t=tonight();img=name=t?t.id:"nuts";top=`${hi}${n}. For dinner tonight`;title=t?esc(full(t)):"Nothing fits what's at home";sub=t?`Ready in ${takes(t)}. ${reason(t)}.${t.soak?` Soak the dal ${t.soak} before you cook.`:""}`:"Tap below and tell me what you have.";btns=t?`<button class="btn" data-a="recipe" data-id="${t.id}">See the recipe</button><button class="btn glass" data-a="another">Show another</button>`:`<button class="btn" data-a="kitchen">What's at home</button>`}
  return`<section class="hero">${pic(img)}${wall()}<div class="in">${head()}<div class="say">${road?tripPill():""}<p>${top}</p>${hindi(name)}<h1>${title}</h1><p>${sub}</p>${road?road.duo:""}<div class="row acts">${btns}</div>${ping()}</div></div></section>`}
@@ -1686,7 +1713,7 @@ function todayTab(){const d=day(),dn=d.done[S.who],tip=insights()[1]||insights()
  ${me().care?`<button class="card tip tap" data-a="tab" data-t="coach">${art(tip[0])}<span><b>${tip[1]}</b><span class="soft">${tip[2]}</span></span></button>`:""}
  <section class="card"><div class="between"><h3>Water</h3><span class="soft">${w} of 8 glasses</span></div><div class="water">${[1,2,3,4,5,6,7,8].map(i=>`<button class="${i<=w?"on":""}" data-a="water" data-i="${i}" aria-label="${i} glasses" aria-pressed="${i<=w}"></button>`).join("")}</div></section>
  ${moveCard()}
- ${d.log[S.who].length?`<section class="card"><h3 style="margin-bottom:6px">Eaten so far</h3>${d.log[S.who].map((e,i)=>`<div class="log">${pic(face(e.id))}<div>${esc(e.name)}<br><span class="soft">${fmt(e.v[0])} calories, ${e.v[1]} g protein</span></div><button class="x" data-a="undo" data-i="${i}" aria-label="Remove ${esc(e.name)}">${ic("x")}</button></div>`).join("")}</section>`:""}${foot}</div>`}
+ ${d.log[S.who].length?`<section class="card"><h3 style="margin-bottom:6px">Eaten so far</h3>${d.log[S.who].map((e,i)=>`<div class="log">${pic(face(e.id))}<div>${esc(e.name)}<br><span class="soft">${fmt(e.v[0])} calories, ${e.v[1]} g protein</span>${COFFEE.some(c=>c.id===e.id)?"":`<br><button class="link as" data-a="asMeal" data-i="${i}" aria-label="${esc(e.name)} counts as ${countsAs(e.meal).toLowerCase()}. Change it">${countsAs(e.meal)}</button>`}</div><button class="x" data-a="undo" data-i="${i}" aria-label="Remove ${esc(e.name)}">${ic("x")}</button></div>`).join("")}</section>`:""}${foot}</div>`}
 const moved=(i=S.who)=>{let n=0;for(let k=0;k<7;k++){const d=S.days[addDays(today(),-k)];n+=d&&d.move&&d.move[i]||0}return n};
 function moveCard(){const n=moved();return`<section class="card"><div class="between"><h3 class="with">${art("walk",38)}Movement</h3><span class="soft">${n} of 150 minutes in 7 days</span></div><div style="margin:12px 0">${fill(n/150,"var(--f)")}</div><div class="row">${[10,20,30].map(m=>`<button class="btn line tap" style="flex:1" data-a="move" data-n="${m}">${m} min</button>`).join("")}</div><p class="soft" style="margin-top:10px">A brisk walk counts. It doesn't add extra calories to eat, because your target already includes a normal day.</p><button class="switch" style="margin-top:14px" role="switch" aria-checked="${isBig()}" data-a="big"><span><b>Big training day</b><br><span class="soft">Much more than usual today? This adds ${BIG[0]} calories.</span></span><i></i></button></section>`}
 // "paneer+rice" is the paneer picture with rice beside it
@@ -1826,16 +1853,19 @@ const snap=()=>JSON.stringify(S);
 const buzz=()=>navigator.vibrate&&navigator.vibrate(12);
 const ACT={
  who:d=>{S.who=+d.i;draft=""},tab:d=>{S.tab=d.t;scrollTo(0,0);setTimeout(()=>{if(S.tab==="coach"&&chat().length)toEnd()},0)},time:d=>{S.hour=+d.h;S.tab="today";scrollTo(0,0);
-  if(S.sample)[["breakfast",13],["lunch",17]].forEach(([m,h])=>{if(S.hour>=h)all().forEach(i=>{const f=away(i)?anyFood(m==="breakfast"?"poha":"dalchawal"):m==="breakfast"?bf(S.people[i]):lunchDish();if(!day().done[i][m]&&f)put(i,m,f,m==="breakfast"||away(i)?1:portion(i,f))})})},
+  if(S.sample)[["breakfast",13],["lunch",17]].forEach(([m,h])=>{if(S.hour>=h)all().forEach(i=>{const f=away(i)?anyFood(m==="breakfast"?"poha":"dalchawal"):m==="breakfast"?bf(S.people[i]):lunchDish(i);if(!day().done[i][m]&&f)put(i,m,f,m==="breakfast"||away(i)?1:portion(i,f))})})},
  demotrip:()=>{if(!S.sample)return;const on=!S.people.every(p=>onTrip(p));S.people.forEach(p=>{p.trip=on?"on":"";p.holiday=on});S.tab="today";scrollTo(0,0)},
  next:()=>{S.shift++;S.hour=8;S.skip=0;S.snk=0;S.tab="today";scrollTo(0,0)},reset:()=>{stopLive();sample();scrollTo(0,0)},own:()=>{showSheet(profile(0,true));return 1},
- ate:d=>{const b=snap(),was=eaten(),m=d.m,f=m==="breakfast"?bf(me()):m==="lunch"?lunchDish():m==="snack"?snackNow():tonight(),ids=d.both?all().filter(i=>i===S.who||(!away(i)&&!day().done[i][m])):[S.who];if(m==="dinner")day().cook=f.id;ids.forEach(i=>put(i,m,f,m==="breakfast"||m==="snack"?1:portion(i,f)));buzz();toast(`${f.name} added`,b,remark(f,m,was));scrollTo({top:0,behavior:"smooth"})},
+ ate:d=>{const b=snap(),was=eaten(),m=d.m,f=m==="breakfast"?bf(me()):m==="lunch"?lunchDish():m==="snack"?snackNow():tonight(),ids=d.both?all().filter(i=>i===S.who||(!away(i)&&!day().done[i][m]&&(m!=="lunch"||sameLunch(i,f)))):[S.who];if(m==="dinner")day().cook=f.id;ids.forEach(i=>put(i,m,m==="lunch"&&f.own?lunchDish(i):f,m==="breakfast"||m==="snack"?1:portion(i,f)));buzz();toast(`${f.name} added`,b,remark(f,m,was));scrollTo({top:0,behavior:"smooth"})},
  skip:d=>{const b=snap();day().done[S.who][d.m]=true;toast(`Skipped ${d.m}`,b)},another:()=>{const cur=tonight();day().pick=null;delete S.swap[today()];if(!cloud){S.skip++;return}const r=ranked();if(r.length)day().pick=r[(r.findIndex(x=>cur&&x.id===cur.id)+1)%r.length].id},move:d=>{const b=snap();day().move[S.who]+=+d.n;buzz();toast(`${d.n} minutes added`,b)},treat:()=>{me().treat=today()},big:()=>{const b=snap(),d=day(),on=!isBig();d.big=all().map(i=>i===S.who?on:isBig(i));buzz();toast(on?`${BIG[0]} calories added to today`:"Back to your usual target",b)},
- water:d=>{const w=day().water,i=+d.i;w[S.who]=w[S.who]===i?i-1:i;buzz()},undo:d=>{const b=snap(),t=day(),e=t.log[S.who].splice(+d.i,1)[0];if(e.meal)delete t.done[S.who][e.meal];if(e.meal==="dinner"&&!t.log.some(l=>l.some(x=>x.meal==="dinner"&&x.id===t.cook)))t.cook=null;toast(`${e.name} removed`,b)},
+ water:d=>{const w=day().water,i=+d.i;w[S.who]=w[S.who]===i?i-1:i;buzz()},undo:d=>{const b=snap(),t=day(),e=t.log[S.who].splice(+d.i,1)[0];untick(t,S.who,e.meal);toast(`${e.name} removed`,b)},
+ asMeal:d=>{const e=day().log[S.who][+d.i];again=e.u=e.u||uniq();showSheet(asSheet);return 1},
+ setMeal:d=>{const b=snap(),t=day(),l=t.log[S.who],e=l.find(x=>x.u===again),was=e&&e.meal,m=d.m;shut();if(!e||(was||"")===m)return;
+  e.meal=m;e.u=m&&!l.some(x=>x!==e&&x.u===m)?m:uniq();untick(t,S.who,was);if(m)t.done[S.who][m]=true;if(m==="dinner"&&!t.cook&&dish(e.id)&&!away())t.cook=e.id;buzz();toast(`${e.name} counts as ${m?countsAs(m).toLowerCase():"an extra"}`,b)},
  revert:()=>{if(back){S=JSON.parse(back);back=null}$("#toast").classList.remove("on")},
  // Between 4 and 6 pm, whatever is added counts as the evening snack
- extra:d=>{newSeek(d.m||(due()==="snack"?"snack":""));showSheet(extraSheet(seek.meal));return 1},snack:d=>{showSheet(snackSheet(d.id,d.m||""));return 1},moreSnack:()=>{S.snk=(S.snk||0)+1},
- addSnack:d=>{const b=snap(),was=eaten(),e=anyFood(d.id);put(S.who,d.m&&day().done[S.who][d.m]?"":d.m||"",e,1);shut();buzz();toast(`${e.name} added`,b,remark(e,d.m,was))},
+ extra:d=>{newSeek(d.m||(due()==="snack"?"snack":""));seek.auto=!d.m;showSheet(extraSheet(seek.meal));return 1},snack:d=>{showSheet(snackSheet(d.id,d.m||""));return 1},moreSnack:()=>{S.snk=(S.snk||0)+1},
+ addSnack:d=>{const b=snap(),was=eaten(),e=anyFood(d.id),{m,as}=addAs(e,d.m||"");shut();buzz();toast(`${e.name} added${as}`,b,remark(e,m,was))},
  guide:d=>{guide={id:d.id,i:stepLeft(d.id)};stayOn();showSheet(guideView);return 1},step2:d=>{guide.i+=+d.d;showSheet(guideView);$("#stepNow").focus({preventScroll:true});return 1},
  timer:d=>{try{bell=bell||new AudioContext();bell.resume()}catch(e){/* no sound here */}timers=timers.filter(x=>!x.rang);timers.push({id:guide.id,name:food(guide.id).name,i:guide.i,end:Date.now()+d.n*6e4});if(!ticking)ticking=setInterval(tick,500);buzz()},stopTimer:d=>{timers.splice(+d.k,1);if(!view)return 1},
  readStep:()=>{voice.speak($("#stepNow").textContent).catch(()=>{});return 1},
@@ -1843,7 +1873,7 @@ const ACT={
  cooked:()=>{const b=snap(),d=food(guide.id),dn=dish(d.id)&&!day().cook&&!day().done[S.who].dinner;if(dn)day().pick=d.id;guide=lastGuide=null;shut();buzz();toast(dn?`Enjoy it. ${d.name} is set as tonight's dinner`:`Enjoy your ${d.name.toLowerCase()}`,dn?b:null)},
  coffee:d=>{const b=snap(),was=eaten(),e=cupOf(COFFEE.find(x=>x.id===d.id));put(S.who,"",e,1);shut();buzz();toast(`${e.name} added`,b,(e.v[0]<10?"":remark(e,"",was))||cupsNote())},
  sugar:d=>{S.sugar=+d.n;const y=$("#coffee .scroller").scrollLeft;$("#coffee").outerHTML=coffeeRow();$("#coffee .scroller").scrollLeft=y;after();save();return 1},
- add:d=>{const b=snap(),was=eaten(),e=EXTRAS[+d.i];put(S.who,d.m,e,1);shut();buzz();toast(`${e.name} added`,b,remark(e,d.m,was))},
+ add:d=>{const b=snap(),was=eaten(),e=EXTRAS[+d.i],{m,as}=addAs(e,d.m||"");shut();buzz();toast(`${e.name} added${as}`,b,remark(e,m,was))},
  recipe:d=>{showSheet(recipe(d.id));return 1},cook:d=>{const b=snap();shut();cookIt(d.id,b)},
  love:d=>{S.loved=S.loved.includes(d.id)?S.loved.filter(x=>x!==d.id):[...S.loved,d.id]},hide:d=>{const b=snap();S.hidden.push(d.id);shut();toast(`I won't suggest ${food(d.id).name}`,b)},unhide:()=>{S.hidden=[]},
  stock:d=>{S.out=S.out.includes(d.n)?S.out.filter(x=>x!==d.n):[...S.out,d.n];S.skip=0},kitchen:()=>{showSheet(kitchen);return 1},shop:()=>{showSheet(shop);return 1},filter:d=>{S.filter=d.f},

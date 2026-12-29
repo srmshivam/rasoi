@@ -79,7 +79,7 @@ h2{font-size:23px}h3{font-size:18px}
 .water{display:flex;gap:5px;margin-top:12px}.water button{flex:1;height:48px;position:relative;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 11%,94% 13%,84% 100%,16% 100%,6% 13%,0 11%);background:linear-gradient(90deg,#b9c2c7,#eef2f3 30%,#cdd5d9 55%,#a9b3b9)}
 .water button:before{content:"";position:absolute;inset:100% 0 0;background:linear-gradient(90deg,#1f86bf,#6cc0ea 32%,#2b93cc 60%,#176f9f);transition:inset .45s}.water button.on:before{inset:22% 0 0}
 .water button:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 11%,rgba(60,70,76,.45) 11% 14%,transparent 14% 78%,rgba(60,70,76,.3) 78% 81%,transparent 81%)}
-.log{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.log:first-of-type{border:0}.log img{width:48px;height:48px;border-radius:13px;object-fit:cover}.log>div{flex:1}
+.log{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.log:first-of-type{border:0}.log img{width:48px;height:48px;border-radius:13px;object-fit:cover}.log>div{flex:1}.log .as{font-size:14px;padding:5px 12px 5px 0}
 
 /* Meals */
 .top{padding:18px 16px 0}.top h1{font-size:33px}
