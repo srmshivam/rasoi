@@ -68,8 +68,7 @@ h2{font-size:23px}h3{font-size:18px}
 .plate img,.plate .none,.plate:after{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;-webkit-mask:var(--archbox) center/100% 100% no-repeat;mask:var(--archbox) center/100% 100% no-repeat;border-radius:0 0 12px 12px}
 .plate:after{content:"";background:linear-gradient(180deg,transparent 35%,color-mix(in srgb,var(--deep) 92%,transparent))}
 .plate span{position:absolute;z-index:1;left:10px;right:8px;bottom:9px;font-size:12.5px;line-height:1.25}.plate span b{display:block;font-size:14px}
-.plate .ok{position:absolute;z-index:1;top:17%;left:50%;margin-left:-14px;box-shadow:0 0 0 2px #fff;width:27px;height:27px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-content:center}.plate .ok .ic{width:16px;height:16px;stroke-width:3}
-.plate.todo img{filter:saturate(.75) brightness(.92)}
+.plates.n3{grid-template-columns:repeat(3,1fr);gap:8px}.n3 .plate{aspect-ratio:.94}.n3 .plate span{left:9px;right:5px}.n3 .plate span b{font-size:13.5px}.plates.n1{grid-template-columns:1fr}.n1 .plate{aspect-ratio:2.1}
 .plate .none{background:var(--deep2);display:grid;place-content:center;padding-bottom:36px;opacity:.8}
 .tip{display:flex;gap:13px;align-items:flex-start;width:100%}
 .badge{width:42px;height:42px;border-radius:14px;background:var(--tint);color:var(--deep2);display:grid;place-content:center;flex:none}
