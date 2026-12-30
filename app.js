@@ -142,7 +142,7 @@ const BREAKFASTS=[
 const EXTRAS=[
  {id:"chai",name:"Chai",v:[90,3,0,12]},{id:"fruit",name:"Fruit",v:[90,1,3,21]},{id:"nuts",name:"Handful of nuts",v:[180,6,3,6]},
  {id:"biscuits",name:"2 biscuits",v:[140,2,1,20]},{id:"samosa",name:"1 samosa",v:[260,5,3,30]},{id:"sweet",name:"Gulab jamun",v:[150,2,0,23]},
- {id:"pizza",name:"Pizza, 3 slices",v:[800,33,6,95]},{id:"eatout",name:"Restaurant meal",v:[950,32,8,105]},{id:"boiledegg",name:"2 boiled eggs",v:[145,13,0,1]}];
+ {id:"pizza",name:"Pizza, 3 slices",v:[800,33,6,95]},{id:"eatout",name:"Restaurant meal",v:[1000,34,8,110]},{id:"boiledegg",name:"2 boiled eggs",v:[145,13,0,1]}];
 // What one person has in one go. From figures/work_out.py
 const FRUITS=[{id:"apple",name:"Apple",v:[95,0,4,25]},{id:"greenapple",name:"Green apple",v:[100,1,5,23]},{id:"banana",name:"Banana",v:[105,1,3,27]},{id:"berries",name:"Bowl of berries",v:[65,1,3,17]},
  {id:"peanuts",name:"Handful of peanuts",v:[170,8,3,5]},{id:"orange",name:"Orange",v:[60,1,3,15]},{id:"mango",name:"Mango",v:[120,2,3,30]},{id:"grapes",name:"Bowl of grapes",v:[105,1,1,27]},
@@ -179,6 +179,8 @@ const SNACKS=[
  {id:"boiledegg",name:"2 boiled eggs",mins:10,v:[145,13,0,1],need:["Eggs"],about:"Boil six at once. They keep in the fridge for a week, so the next ones take no time.",ing:["2 eggs","Black pepper, salt, lemon"],steps:["Lower the eggs into boiling water and boil for 9 minutes. Cool them in cold water, then peel.","Halve them, and add pepper, salt and lemon."]}];
 Object.assign(BREAKFASTS[1],SNACKS[0]);
 const REGIONS={south:"South Indian",up:"Eastern UP"};
+// Eating out. Average main meal at 27 UK chains: 751 calories for fast food, 1,033 in restaurants (Robinson and others, BMJ, 2018)
+const OUT_SIZES=[["Light","A small wrap, a toastie or a salad",[400,14,3,44],"sandwich"],["Normal","A burger, a sub or fried rice",[750,25,6,83],"vegburger"],["Big","A loaded burger, curry and naan, or anything with fries",[1000,34,8,110],"paneernaan"]];
 const GUESS=[["A snack",[150,3,1,20]],["A meal",[550,18,6,65]],["A big meal",[950,30,8,105]]];
 
 "use strict";
@@ -195,23 +197,26 @@ function kit(c,r){
  const R=(a,b)=>a+(b-a)*r(),pick=a=>a[Math.floor(r()*a.length)];
  const inside=(x,y,rad)=>{const a=r()*TAU,d=Math.sqrt(r())*rad;return[x+Math.cos(a)*d,y+Math.sin(a)*d]};
  const oval=(x,y,a,b,rot,f)=>{c.beginPath();c.ellipse(x,y,a,b,rot,0,TAU);c.fillStyle=f;c.fill()};
- const shadow=(blur,dx,dy,al)=>{c.shadowColor=`rgba(20,8,4,${al})`;c.shadowBlur=blur;c.shadowOffsetX=dx;c.shadowOffsetY=dy};
+ const shadow=(blur,dx,dy,al)=>{c.shadowColor=paper?`rgba(66,40,18,${al*.8})`:`rgba(20,8,4,${al})`;c.shadowBlur=blur;c.shadowOffsetX=dx;c.shadowOffsetY=dy};
  const flat=()=>{c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetX=c.shadowOffsetY=0};
  const spread=(n,x,y,rad,gap,fn)=>{const pts=[];for(let i=0;i<n*14&&pts.length<n;i++){const p=inside(x,y,rad);if(pts.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>gap)){pts.push(p)}}pts.sort((a,b)=>a[1]-b[1]).forEach(p=>fn(p[0],p[1]))};
  const k={R,pick,inside,oval,shadow,flat,spread,
- table(top,cloth){
+ table(top,cloth){if(paper){k.plaster(top);return}
   c.fillStyle=top;c.fillRect(0,0,N,N);
   for(let i=0;i<420;i++){const y=R(0,N),x=R(-200,N);c.strokeStyle=r()<.5?`rgba(255,255,255,${R(.015,.06)})`:`rgba(0,0,0,${R(.03,.11)})`;c.lineWidth=R(.6,2.4);c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+120,y+R(-5,5),x+240,y+R(-5,5),x+R(200,460),y+R(-4,4));c.stroke()}
   [150,322,498].forEach(y=>{c.fillStyle="rgba(0,0,0,.34)";c.fillRect(0,y,N,2.5);c.fillStyle="rgba(255,255,255,.08)";c.fillRect(0,y+3,N,1.5)});
   if(cloth)k.print(cloth)},
- // A block-printed cloth: a border of triangles, then rows of little flowers
- print(col){c.save();c.translate(20,560);c.rotate(-.52);shadow(26,8,12,.45);c.fillStyle=col;c.fillRect(-190,-118,640,320);flat();
+ // Pale plaster with soft light from a window, for the paper look
+  plaster(top){c.fillStyle=top;c.fillRect(0,0,N,N);const g=c.createLinearGradient(0,40,N,N*.86);[[0,.62],[.2,.5],[.27,.1],[.33,.08],[.4,.46],[.54,.42],[.61,.05],[.72,.02],[.8,.2],[1,0]].forEach(q=>g.addColorStop(q[0],`rgba(255,251,242,${q[1]})`));c.fillStyle=g;c.fillRect(0,0,N,N);
+   for(let i=0;i<26;i++)k.oval(R(0,N),R(0,N),R(40,150),R(20,70),R(0,3),r()<.5?"rgba(255,252,244,.05)":"rgba(150,112,72,.035)");for(let i=0;i<700;i++){c.fillStyle=r()<.5?"rgba(120,86,52,.07)":"rgba(255,255,255,.16)";c.fillRect(R(0,N),R(0,N),R(1,2.4),R(1,2.4))}},
+  // A block-printed cloth: a border of triangles, then rows of little flowers
+ print(col){if(paper)return;c.save();c.translate(20,560);c.rotate(-.52);shadow(26,8,12,.45);c.fillStyle=col;c.fillRect(-190,-118,640,320);flat();
   c.fillStyle=dark(col,.38);c.fillRect(-190,-118,640,42);c.fillStyle="#ffe7b0";c.fillRect(-190,-112,640,3);c.fillRect(-190,-83,640,3);
   for(let x=-186;x<450;x+=22){c.beginPath();c.moveTo(x,-86);c.lineTo(x+9,-105);c.lineTo(x+18,-86);c.closePath();c.fillStyle="#ffe7b0";c.fill();oval(x+20,-101,2.6,2.6,0,"#ffc02e")}
   for(let j=0;j<7;j++)for(let i=0;i<16;i++){const x=-176+i*40+(j%2?20:0),y=-52+j*34;for(let q=0;q<5;q++){const t=q/5*TAU-1.57;oval(x+Math.cos(t)*5.4,y+Math.sin(t)*5.4,4.4,3.1,t,"rgba(255,241,205,.92)")}oval(x,y,2.6,2.6,0,dark(col,.45))}
   for(let i=0;i<300;i++){c.fillStyle=`rgba(0,0,0,${R(.02,.07)})`;c.fillRect(R(-190,430),R(-118,190),R(4,22),1)}c.restore()},
- genda(x,y,s,col){shadow(12,4,7,.5);oval(x,y,s*.86,s*.86,0,dark(col,.35));flat();[[1,15],[.74,12],[.5,9],[.28,6]].forEach(([q,n],j)=>{for(let i=0;i<n;i++){const t=i/n*TAU+j*.3+R(-.08,.08),d=s*q*.74,g=c.createRadialGradient(x,y,s*q*.3,x,y,s*q*1.1);g.addColorStop(0,dark(col,.28));g.addColorStop(1,lite(col,.1+j*.1));oval(x+Math.cos(t)*d,y+Math.sin(t)*d,s*.27*(.6+q*.5),s*.2*(.6+q*.5),t,g)}});oval(x,y,s*.12,s*.12,0,dark(col,.3))},
- light(){let g=c.createRadialGradient(130,60,10,130,60,620);g.addColorStop(0,"rgba(255,240,210,.34)");g.addColorStop(.55,"rgba(255,240,210,.04)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,N,N);
+ genda(x,y,s,col){if(paper){k.leaf(x,y,s*.42,R(0,6));k.leaf(x+s*.7,y-s*.5,s*.3,R(0,6));for(let i=0;i<7;i++){const p=inside(x,y,s*1.5),q=R(1.6,3.4);oval(p[0],p[1],q*1.5,q,R(0,3),pick(["#4f7a2a","#6b9a3a","#3a2416","#8a5a2a"]))}return}shadow(12,4,7,.5);oval(x,y,s*.86,s*.86,0,dark(col,.35));flat();[[1,15],[.74,12],[.5,9],[.28,6]].forEach(([q,n],j)=>{for(let i=0;i<n;i++){const t=i/n*TAU+j*.3+R(-.08,.08),d=s*q*.74,g=c.createRadialGradient(x,y,s*q*.3,x,y,s*q*1.1);g.addColorStop(0,dark(col,.28));g.addColorStop(1,lite(col,.1+j*.1));oval(x+Math.cos(t)*d,y+Math.sin(t)*d,s*.27*(.6+q*.5),s*.2*(.6+q*.5),t,g)}});oval(x,y,s*.12,s*.12,0,dark(col,.3))},
+ light(){if(paper){const v=c.createRadialGradient(290,280,250,330,330,540);v.addColorStop(0,"rgba(90,58,26,0)");v.addColorStop(1,"rgba(90,58,26,.2)");c.fillStyle=v;c.fillRect(0,0,N,N);return}let g=c.createRadialGradient(130,60,10,130,60,620);g.addColorStop(0,"rgba(255,240,210,.34)");g.addColorStop(.55,"rgba(255,240,210,.04)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,N,N);
   g=c.createRadialGradient(300,290,240,330,330,520);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(10,2,6,.55)");c.fillStyle=g;c.fillRect(0,0,N,N)},
  disc(x,y,rad,col,ears){
   if(ears)[2.5,-.64].forEach(t=>{shadow(14,6,10,.5);c.strokeStyle=dark(col,.3);c.lineWidth=17;c.beginPath();c.arc(x+Math.cos(t)*(rad+4),y+Math.sin(t)*(rad+4),33,0,TAU);c.stroke();flat();c.strokeStyle=lite(col,.4);c.lineWidth=4;c.beginPath();c.arc(x+Math.cos(t)*(rad+4)-2,y+Math.sin(t)*(rad+4)-3,33,0,TAU);c.stroke()});
@@ -323,7 +328,7 @@ function kit(c,r){
 const METAL=["#c9973f","#b8693a","#c9d0d4","#cfd5d8","#dfe4e6","#2f3033"];
 // Pots and cloths you'd see in an Indian kitchen: brass, copper, steel, iron and clay on block prints
 const POT={"#efe7d8":"#c9973f","#2b2a2c":"#2f3033","#e9dcc6":"#ad5230","#b3683a":"#b8693a","#d8e3e6":"#c9d0d4","#d8c9ae":"#c9973f","#e7ddcb":"#c9d0d4"};
-let TOPS=["#17432c"],CLOTHS=["#c21f3a"],PETALS=["#f7a81b","#ee6a12"]; // the day's look sets these
+let TOPS=["#17432c"],CLOTHS=["#c21f3a"],PETALS=["#f7a81b","#ee6a12"],paper=false; // the day's look sets these
 const M=[368,352,214],I=182; // main bowl, and how much of it holds food
 const MAIN={
  palakdal:{top:"#23474a",cloth:"#d9932b",bowl:"#efe7d8",draw(k,x,y){k.pool(x,y,I,"#d99b25",{oil:"rgba(226,120,16,.5)"});k.greens(75,x,y,I*.9);k.bits(16,x,y,I*.8,["#d5452a","#e4603a"],7);k.seeds(60,x,y,I*.7);k.chilli(x-46,y-18,44,.5,"#b3201a");k.chilli(x+48,y+36,38,-.7,"#b3201a");k.leaf(x+42,y-62,24,.5)}},
@@ -423,8 +428,8 @@ function image(id){
  k.light();
  return cache[all]=cv.toDataURL("image/jpeg",.86)}
 // A new look: forget the old pictures, so they are painted again on the new cloth
-function dress(l){TOPS=l.tops;CLOTHS=l.cloths;PETALS=l.petals;for(const k in cache)delete cache[k]}
-return{image,cache,add,dress,more:o=>Object.assign(MAIN,o),main:id=>MAIN[id],pot:b=>POT[b]||b,look:()=>({TOPS,CLOTHS,PETALS}),tools:{kit,rng,seedOf,lite,dark,mix}}})();
+function dress(l){paper=!!l.paper;TOPS=l.tops;CLOTHS=l.cloths;PETALS=l.petals;for(const k in cache)delete cache[k]}
+return{image,cache,add,dress,more:o=>Object.assign(MAIN,o),main:id=>MAIN[id],pot:b=>POT[b]||b,look:()=>({TOPS,CLOTHS,PETALS,paper}),tools:{kit,rng,seedOf,lite,dark,mix}}})();
 
 "use strict";
 // Pictures for the food in travel.js: home-style plates, street food, sweets and drinks
@@ -669,12 +674,12 @@ const gravy=d=>{const m=PAINT.main(d.id),q=m&&/pool\(x,y,I,"(#\w{6})"/.exec(m.dr
 const PASTE={spinach:"#4f8a2c",peas:"#8fae42",coconut:"#f1e6cc",banana:"#ecd3a2",dal:"#e6c464",pepper:"#7a4a22",sattu:"#cda874"};
 
 function paint(id){const [,food_,n]=id.split(":"),d=food(food_),s=d&&plan(d)[+n];if(!s)return PAINT.image("eatout");
- const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d"),k=T.kit(c,T.rng(T.seedOf(id))),{TOPS,CLOTHS}=PAINT.look(),top=TOPS[+n%TOPS.length],cloth=CLOTHS[0],G=gravy(d),M=PAINT.main(d.id);
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d"),k=T.kit(c,T.rng(T.seedOf(id))),{TOPS,CLOTHS,paper}=PAINT.look(),top=TOPS[+n%TOPS.length],cloth=CLOTHS[0],G=gravy(d),M=PAINT.main(d.id);
  const at=(x,y,q,fn)=>{c.save();c.translate(x,y);c.scale(q,q);fn();c.restore()},clip=(rad,fn)=>{c.save();c.beginPath();c.arc(0,0,rad,0,TAU);c.clip();fn();c.restore()};
  const cornerCloth=()=>{c.save();c.translate(-34,-128);k.print(cloth);c.restore()};
  const bench=()=>{k.table(top);cornerCloth()};
  // The stove seen from above: dark glass, iron bars, and blue flames that get longer with the heat
- const hob=()=>{c.fillStyle=mix(top,"#14171a",.5);c.fillRect(0,0,W,H);k.glow(170,50,430,280,"255,240,214",.17);for(let i=0;i<90;i++){c.fillStyle=`rgba(255,255,255,${k.R(.01,.04)})`;c.fillRect(k.R(-60,W),k.R(0,H),k.R(30,200),1)}};
+ const hob=()=>{c.fillStyle=mix(top,"#14171a",paper?.84:.5);c.fillRect(0,0,W,H);k.glow(170,50,430,280,"255,240,214",.17);for(let i=0;i<90;i++){c.fillStyle=`rgba(255,255,255,${k.R(.01,.04)})`;c.fillRect(k.R(-60,W),k.R(0,H),k.R(30,200),1)}};
  const flames=(heat,rad)=>{for(let i=0;i<4;i++){c.save();c.rotate(i*TAU/4+.785);k.shadow(10,3,8,.6);c.fillStyle="#1b1c1f";c.beginPath();c.roundRect(rad*.6,-9,rad*.62+44,18,7);c.fill();k.flat();c.fillStyle="rgba(255,255,255,.18)";c.fillRect(rad*.6,-6,rad*.62+36,3);c.restore()}
   if(!heat)return;const len=[0,17,38,62][heat];k.glow(0,0,rad+len+26,rad+len+26,"70,130,255",.34);for(let i=0;i<44;i++){const t=i/44*TAU+k.R(-.03,.03),l=len*k.R(.8,1.12),w=8.5;c.save();c.rotate(t);const g=c.createLinearGradient(rad-10,0,rad+l,0);g.addColorStop(0,"#1d4fd8");g.addColorStop(.45,"#4aa0ff");g.addColorStop(.8,"#bfe4ff");g.addColorStop(1,"rgba(255,196,110,.85)");c.fillStyle=g;c.beginPath();c.moveTo(rad-12,-w);c.quadraticCurveTo(rad+l*.5,-w*.95,rad+l,0);c.quadraticCurveTo(rad+l*.5,w*.95,rad-12,w);c.fill();c.restore()}};
  const handle=(t,from,to,w,a,b)=>{c.save();c.rotate(t);k.shadow(14,5,10,.5);const g=c.createLinearGradient(0,-w,0,w);g.addColorStop(0,lite(a,.35));g.addColorStop(.5,a);g.addColorStop(1,b);c.fillStyle=g;c.beginPath();c.roundRect(from,-w,to-from,w*2,w*.8);c.fill();k.flat();c.restore()};
@@ -707,8 +712,8 @@ function paint(id){const [,food_,n]=id.split(":"),d=food(food_),s=d&&plan(d)[+n]
  const flour=(n,x,y,rad)=>{for(let i=0;i<n;i++){const p=k.inside(x,y,rad);k.oval(p[0],p[1],k.R(1,5),k.R(1,3.5),0,`rgba(255,250,236,${k.R(.25,.75)})`)}};
  const dough=(x,y,q,col="#ecd2a0")=>{k.lump(x,y,q,q*.93,0,col,.4);k.glow(x+q*.3,y+q*.35,q*.7,q*.5,"150,96,40",.3)};
  // Appliances are easier to know from the front, so these stand on a worktop
- const room=()=>{const g=c.createLinearGradient(0,0,0,300);g.addColorStop(0,lite(top,.1));g.addColorStop(1,lite(top,.24));c.fillStyle=g;c.fillRect(0,0,W,H);c.strokeStyle="rgba(255,255,255,.1)";c.lineWidth=2;for(let y=0;y<4;y++)for(let x=-1;x<9;x++){c.beginPath();c.roundRect(x*80+(y%2?40:0)+3,y*76+3,74,70,4);c.stroke()}k.glow(170,40,330,220,"255,240,206",.26);
-  c.save();c.translate(0,292);k.table("#7a4a26");c.fillStyle="rgba(255,236,200,.34)";c.fillRect(0,0,W,4);c.restore()};
+ const room=()=>{const g=c.createLinearGradient(0,0,0,300);g.addColorStop(0,lite(top,.1));g.addColorStop(1,lite(top,.24));c.fillStyle=g;c.fillRect(0,0,W,H);c.strokeStyle=paper?"rgba(130,96,60,.16)":"rgba(255,255,255,.1)";c.lineWidth=2;for(let y=0;y<4;y++)for(let x=-1;x<9;x++){c.beginPath();c.roundRect(x*80+(y%2?40:0)+3,y*76+3,74,70,4);c.stroke()}k.glow(170,40,330,220,"255,240,206",.26);
+  c.save();c.translate(0,292);k.table(paper?"#d9c4a4":"#7a4a26");c.fillStyle="rgba(255,236,200,.34)";c.fillRect(0,0,W,4);c.restore()};
  const slab=(x,y,w,h,r,a,b,sh=16)=>{k.shadow(sh,5,10,.45);const g=c.createLinearGradient(x,y,x+w,y+h*.3);g.addColorStop(0,lite(a,.35));g.addColorStop(.35,a);g.addColorStop(1,b);c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();k.flat()};
  const burner=heat=>{slab(150,322,340,40,10,"#2a2c30","#111214");c.fillStyle="#3a3c40";c.fillRect(196,312,248,9);const l=[0,18,28,40][heat];for(let i=0;i<17;i++){const x=214+i*13.2,g=c.createLinearGradient(0,316,0,316-l);g.addColorStop(0,"#1d4fd8");g.addColorStop(.6,"#5aabff");g.addColorStop(1,"rgba(255,206,130,.8)");c.fillStyle=g;c.beginPath();c.moveTo(x-7,316);c.quadraticCurveTo(x-6,316-l*.6,x,316-l*k.R(.9,1.1));c.quadraticCurveTo(x+6,316-l*.6,x+7,316);c.fill()}k.oval(188,343,10,10,0,"#c9973f");k.oval(452,343,10,10,0,"#c9973f")};
 
@@ -1001,7 +1006,7 @@ const bubble=(m,i)=>m.me?`<div class="msg mine">${m.photo?`<span class="shot">${
  :`<div class="msg ${m.err?"oops":""}">${rich(m.t)}${m.cut?`<p class="soft">Cut short. Ask me to carry on.</p>`:""}${m.again?`<button class="link" data-a="retry" data-i="${i}">Try again</button>`:""}${(m.acts||[]).map((a,n)=>offer(a,i,n)).join("")}${voice&&!m.err?`<button class="hear" data-a="hear" data-i="${i}" aria-label="Read this aloud">${ic("speaker")}</button>`:""}</div>`;
 function coachTab(){const tip=insights()[1]||insights()[0];
  const note=aiNote==="on"?window.DEMO?"Demo: these replies were written in advance. The real coach is Claude, an AI, and takes any question.":"This is Claude, an AI. It sees your numbers from this app, but not your names.":aiNote==="wait"?"Connecting to Claude…":window.PHONE?PHONE.coachNote:"Simple built-in answers for now. The full AI coach works when this app is opened inside Claude.";
- return`<section class="dark">${head()}<h1 style="font-size:32px;margin:22px 0 6px">Ask your coach</h1><p>${note}</p>${window.PHONE?`<button class="btn" style="margin:12px 0 2px" data-a="askClaude">Ask Claude</button><br>`:""}<button class="link" style="color:#fff" data-a="doctor">When to see a doctor instead</button></section>
+ return`<section class="dark">${head()}<h1 style="font-size:32px;margin:22px 0 6px">Ask your coach</h1><p>${note}</p>${window.PHONE?`<button class="btn" style="margin:12px 0 2px" data-a="askClaude">Ask Claude</button><br>`:""}<button class="link" style="color:var(--on)" data-a="doctor">When to see a doctor instead</button></section>
  <div class="pad talk" role="log" aria-label="Chat with your coach"><div class="msg"><p><b>${tip[1]}</b></p><p>${tip[2]}</p><p>Ask me anything, or tell me what you ate.</p></div>
  ${chat().map(bubble).join("")}${live&&live.who===S.who?`<div class="msg" id="live">${rich(split(live.text,true).say)||WAIT}</div>`:""}${chat().length&&!live?`<button class="link" style="align-self:center" data-a="wipe">Clear this chat</button>`:""}</div>
  <form id="say"><div class="chips">${STARTERS.map((q,i)=>`<button type="button" class="chip" data-a="starter" data-i="${i}">${q[0]}</button>`).join("")}</div>
@@ -1109,7 +1114,11 @@ const LOOKS=[
   c:{deep:"#0c4125",deep2:"#1b7040",page:"#f6f7e2",card:"#fefff8",ink:"#12301d",soft:"#4f644d",line:"#dbe5bd",tint:"#e1f0cd",acc:"#ffb80a",onacc:"#0e3d23"},
   tops:["#17432c","#2a4420","#4a2f14"],cloths:["#2f8a45","#dda50c","#0e7c7b"],petals:["#ffc21f","#ee6a12"]}];
 const lookFor=key=>LOOKS[(new Date(key+"T12:00").getDay()+6)%7];
-const wearing=()=>LOOKS.find(l=>l.k===S.theme)||lookFor(today());
+// Kagaz, the paper look: the same cream page all week, with one quiet colour that changes each day. Its rules are in paper.css
+const PAPER={ink:{mon:"#8f3326",tue:"#99405f",wed:"#2b6663",thu:"#7d520b",fri:"#3c4b80",sat:"#6b4175",sun:"#4b6a38"}};
+const paperOf=l=>({...l,paper:true,tops:["#e9dcc8","#e7d8c4","#ebe0cf"],c:{deep:"#2a1d17",deep2:PAPER.ink[l.k],page:"#f8efe1",card:"#fcf6ec",ink:"#241a16",soft:"#6d5d52",line:"#d8c8b0",tint:"#eee1cc",acc:PAPER.ink[l.k],onacc:"#fdf6ea"}});
+const onPaper=()=>S.theme==="paper";
+const wearing=()=>{const l=LOOKS.find(l=>l.k===S.theme)||lookFor(today());return onPaper()?paperOf(l):l};
 const HINDI={palakdal:"पालक दाल",eggcurry:"अंडा करी",rajma:"राजमा",paneerbhurji:"पनीर भुर्जी",chole:"छोले",soya:"सोया कीमा मटर",chilla:"मूंग चीला",chicken:"चिकन करी",palakpaneer:"पालक पनीर",daltadka:"दाल तड़का",khichdi:"खिचड़ी",eggbhurji:"अंडा भुर्जी",shake:"केला शेक",yoghurt:"दही और बेरीज़",oats:"ओट्स",omelette:"मसाला ऑमलेट",
  sambar:"सांभर",idli:"इडली सांभर",dosa:"मसाला डोसा",adai:"अडई",bisibele:"बिसी बेले भात",kadala:"कडला करी",chettinad:"चेट्टिनाड चिकन",litti:"लिट्टी चोखा",nimona:"निमोना",tehri:"तहरी",kadhibari:"कढ़ी बरी",daldulhan:"दाल की दुल्हन",sattuparatha:"सत्तू का पराठा",laukichana:"लौकी चना दाल",
  churamatar:"चूड़ा मटर",ghugni:"घुघनी",sundal:"सुंडल",sprouts:"अंकुरित मूंग चाट",bhunachana:"भुना चना",sattudrink:"सत्तू का शरबत",makhana:"भुना मखाना",chaas:"मसाला छाछ",shakarkand:"शकरकंद चाट",bhutta:"भुट्टा",peanutchaat:"मूंगफली चाट",rasam:"रसम",boiledegg:"उबले अंडे",applepb:"सेब और पीनट बटर",edamame:"हरी सोयाबीन",paneerchaat:"पनीर चाट",hummus:"हम्मस और सब्ज़ियाँ",fruitchaat:"फ्रूट चाट",almonddates:"बादाम और खजूर",haldidoodh:"हल्दी दूध"};
@@ -1161,10 +1170,10 @@ const strip=l=>{const g=GOLD,c=l.c.deep2,o=(x,y,r,f=g)=>`<circle cx="${x}" cy="$
 const svgUrl=(w,h,x)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${x}</svg>`)}")`;
 // Puts a look on: colours, prints and flowers, the bar at the top of the phone, and the cloth in the food pictures
 let worn="";
-function dress(l){if(worn===l.k)return false;worn=l.k;const r=document.documentElement,m=document.querySelector("meta[name=theme-color]");r.dataset.theme=l.k;
+function dress(l){const id=l.k+(l.paper?" paper":"");if(worn===id)return false;worn=id;const r=document.documentElement,m=document.querySelector("meta[name=theme-color]");r.dataset.theme=l.k;r.dataset.style=l.paper?"paper":"";
  for(const c in l.c)r.style.setProperty("--"+c,l.c[c]);
  r.style.setProperty("--buti",svgUrl(46,50,paper(l,.14)));r.style.setProperty("--border",svgUrl(18,16,strip(l)));r.style.setProperty("--flower",svgUrl(24,24,genda(12,12,11,...(l.bud||l.fl[0]))));
- if(m)m.content=l.c.deep;PAINT.dress(l);return true}
+ if(m)m.content=l.paper?"#fdf5ea":l.c.deep;PAINT.dress(l);return true}
 dress(LOOKS[(new Date().getDay()+6)%7]);
 function wall(){const l=wearing(),a=arch(400,440,244,140,74,21,l.arch),n=l.arch.length-1,near=t=>l.arch.reduce((b,x,i)=>Math.abs(x-t)<Math.abs(l.arch[b]-t)?i:b,1),p=near(157),q=near(134)===p?p+1:near(134),few=a.l[q][0]>100?1:3; // a wide curve hangs just one flower, clear of the plate
  return`<svg class="wall" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="buti" width="46" height="50" patternUnits="userSpaceOnUse">${paper(l,.36)}</pattern></defs>
@@ -1173,7 +1182,8 @@ function wall(){const l=wearing(),a=arch(400,440,244,140,74,21,l.arch),n=l.arch.
  <g class="toran">${string(l,a.l[p][0]+6,a.l[p][1]+2,5,6.500)}${string(l,a.l[q][0]+5,a.l[q][1]+4,few,6.500)}${string(l,a.r[n-p][0]-6,a.r[n-p][1]+2,5,6.500)}${string(l,a.r[n-q][0]-5,a.r[n-q][1]+4,few,6.500)}</g>${genda(200,80,10,...l.fl[0])}</svg>`}
 // What a look is like in one small square, for choosing
 const DAILY=`conic-gradient(${LOOKS.map((l,i)=>`${l.c.deep2} ${(i/7*100).toFixed(1)}% ${((i+1)/7*100).toFixed(1)}%`).join(",")})`;
-const THEMES=[["daily","Every day","a new one",DAILY],...LOOKS.map(l=>[l.k,l.n,l.day,`${svgUrl(18,16,strip(l))} bottom/9px 8px repeat-x,linear-gradient(${l.c.deep2},${l.c.deep})`])];
+const RECIPE=`${svgUrl(60,38,'<g fill="none" stroke="#2a1d17"><path d="M9 11h27" stroke-width="3.4"/><path d="M9 19h21M9 24.500h17M9 30h20" stroke-width="1" opacity=".5"/></g><circle cx="47" cy="23" r="8.500" fill="#b9892f"/><circle cx="47" cy="23" r="6.300" fill="#a8482a"/>')} center/60px 38px no-repeat,linear-gradient(168deg,#fdf5ea,#eadbc0)`;
+const THEMES=[["daily","Every day","a new one",DAILY],["paper","Kagaz","recipe card",RECIPE],...LOOKS.map(l=>[l.k,l.n,l.day,`${svgUrl(18,16,strip(l))} bottom/9px 8px repeat-x,linear-gradient(${l.c.deep2},${l.c.deep})`])];
 // The same arch as a cut-out for the small windows
 const cut=(W,H,...a)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${arch(W,H,...a).d}z"/></svg>`)}")`;
 document.documentElement.style.setProperty("--archbox",cut(190,160,66,54,1,0,[180,152,124]));
@@ -1295,7 +1305,7 @@ const TRAVEL_ACT={
  tset:d=>{trip[d.k]=!!d.v},
  tripOn:()=>{const b=snap(),was=away();(trip.duo?all():[S.who]).forEach(i=>{const p=S.people[i];p.trip=trip.home>today()?trip.home:"on";p.holiday=trip.hold&&!p.care});shut();scrollTo(0,0);toast(was?"Saved":"Travel mode is on. Mazze karo!",b)},
  tripOff:d=>{const b=snap();(d.v?all():[S.who]).forEach(i=>{S.people[i].trip="";S.people[i].holiday=false});shut();scrollTo(0,0);toast("Welcome home. Ghar ka khaana is back.",b)},
- duo:d=>{S.duo=!!d.v},plate:d=>{plate=+d.k},look:d=>{plate=1;showSheet(tripFood(d.id));return 1},outside:d=>{plate=1;newSeek(d.m||"");showSheet(tripSheet(d.m||""));return 1},
+ duo:d=>{S.duo=!!d.v},plate:d=>{plate=+d.k},look:d=>{plate=1;showSheet(tripFood(d.id));return 1},outside:d=>{const auto=seek.auto;plate=1;newSeek(d.m||"");seek.auto=auto;showSheet(tripSheet(d.m||""));return 1},
  had:d=>{const b=snap(),was=eaten(),m=d.m||"",x=anyFood(d.id),size=PLATES.find(q=>q[0]===plate)[1].toLowerCase(),e={id:x.id,name:x.name+(plate===1?"":`, ${size}`),v:x.v},who=S.duo===false?[S.who]:table(m);
   const got={...e,v:mul(x.v,plate)},mine=slotFor(got,m,S.who,seek.auto);who.forEach(i=>put(i,slotFor(got,m,i,seek.auto),e,plate));plate=1;shut();buzz();toast(`${x.name} added${mine&&mine!==m&&mine!=="snack"?` as ${mine}`:""}${who.length>1?" for both of you":""}`,b,remark(got,mine,was))},
  boost:d=>{const b=snap(),was=eaten(),x=anyFood(d.id);put(S.who,"",x,1);buzz();const n=lightBy();toast(`${x.name} added`,b,left()[0]<0?remark(x,"",was):away()?"That helps. Travel food is often light on it.":n?`About ${n} g of protein still to find.`:`Protein sorted for today. ${line("protein")}`)}};
@@ -1506,11 +1516,11 @@ function hits(){const q=seek.q.trim();if(!q)return"";const {n}=tokens(q),found=s
  const web={"":`<button class="btn ${found.length||own?"line":""} full" data-a="online">${ic("search")}Look online for “${e}”</button><p class="soft hint">Only the food's name is sent.</p>`,
   busy:`<p class="soft hint" role="status">${WAIT}Looking online…</p>`,off:`<p class="err">I can't reach the food database. Check your internet, or type the calories below.</p><button class="btn line full" data-a="online">Try again</button>`,
   done:r&&(r.typical||r.list.length)?`<h3>Found online</h3>${r.saved?`<p class="soft hint">Demo: this page can't go online here, so these are answers I saved earlier.</p>`:""}${r.typical?line(r.typical,-1):""}${r.list.map(line).join("")}<p class="soft hint">From <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, filled in by volunteers, so treat these as estimates.</p>`:`<p class="hint">${r&&r.saved?"Demo: this page can't go online here. Try “tim tam”, “kitkat” or “lamington”. ":""}<b>Nothing online for “${e}”.</b> Check the spelling, or type the calories.</p>`}[seek.web];
- return`${lead?own.html:""}${mine?`<h3>In Rasoi</h3>${mine}`:""}${own&&!lead?own.html:""}<div class="web">${web}</div>${own||mine?"":`<button class="btn line full" data-a="plateNew">Make it from what's in it</button>`}${ai?`<button class="btn line full" data-a="work" data-m="${seek.meal}">Let the coach work it out</button>`:""}<button class="link" data-a="hand">Type the calories myself</button>${mine&&!own?`<button class="link" data-a="plateNew">Make it from what's in it</button>`:""}`}
+ return`${lead?own.html:""}${mine?`<h3>In Rasoi</h3>${mine}`:""}${own&&!lead?own.html:""}<div class="web">${web}</div>${mine?"":`<button class="btn line full" data-a="out">I ate this out</button>`}${own||mine?"":`<button class="btn line full" data-a="plateNew">Make it from what's in it</button>`}${ai?`<button class="btn line full" data-a="work" data-m="${seek.meal}">Let the coach work it out</button>`:""}<button class="link" data-a="hand">Type the calories myself</button>${mine&&!own?`<button class="link" data-a="plateNew">Make it from what's in it</button>`:""}`}
 function showHits(){const h=$("#hits"),r=$("#rest");if(!h)return;h.innerHTML=hits();r.hidden=!!seek.q.trim();if(!painting)setTimeout(paintNext,30)}
 const yoursRow=()=>{const l=yours();return l.length?`<section id="yours"><h3 style="margin:16px 0 8px">Your foods</h3><div class="scroller" style="margin:0 -18px">${l.map(served).map(x=>`<button class="food tap" data-a="take" data-id="${x.id}">${pic(face(x.id))}<div>${esc(x.name)}<small class="${over(x.v[0])?"over":""}">${x.g?`${fmt(x.g)} ${x.u}, `:""}${fmt(x.v[0])} calories${over(x.v[0])?", over today":""}</small></div></button>`).join("")}</div></section>`:""};
 // The search box goes on top. What was on the card before stays underneath, until something is typed
-const withSeek=rest=>`${seekBar()}<div id="hits" aria-live="polite">${hits()}</div><div id="rest" ${seek.q.trim()?"hidden":""}><div class="hit own"><button class="tap" data-a="plateNew">${pic("paneer+rice")}<span><b>Make your own plate</b><small>Paneer, rice, dal and more, in grams</small></span></button></div>${yoursRow()}${rest}<p class="soft" style="margin:16px 0 0">Can't find it? Tap a rough size, or <button class="link" style="padding:0" data-a="hand">type the calories</button>.</p>${sizeTiles()}${ai&&photos?`<button class="btn line full" style="margin-top:8px" data-a="photo" data-m="${seek.meal}">${ic("camera")}Send the coach a photo</button>`:""}</div>`;
+const withSeek=(rest,more="")=>`${seekBar()}<div id="hits" aria-live="polite">${hits()}</div><div id="rest" ${seek.q.trim()?"hidden":""}><div class="hit own"><button class="tap" data-a="plateNew">${pic("paneer+rice")}<span><b>Make your own plate</b><small>Paneer, rice, dal and more, in grams</small></span></button></div>${more}${yoursRow()}${rest}<p class="soft" style="margin:16px 0 0">Can't find it? Tap a rough size, or <button class="link" style="padding:0" data-a="hand">type the calories</button>.</p>${sizeTiles()}${ai&&photos?`<button class="btn line full" style="margin-top:8px" data-a="photo" data-m="${seek.meal}">${ic("camera")}Send the coach a photo</button>`:""}</div>`;
 
 /* ---------- Choosing how much ---------- */
 let pickd=null;   // {x: the food, g: grams or ml, or k: how many serves}
@@ -1537,6 +1547,18 @@ const handSheet=()=>`<form class="sh" id="hand" novalidate>${title("Type it in")
  <p class="soft" style="margin:12px 0 0">I'll guess the carbs from the calories.</p><p class="soft" style="margin:18px 0 0">Don't know the number? Tap a rough size.</p>${sizeTiles()}</form>`;
 const sizeTiles=()=>`<div class="foods" style="margin-bottom:0">${GUESS.map((g,i)=>`<button type="button" class="food tap" data-a="guess" data-i="${i}"><div>${g[0]}<small class="${over(g[1][0])?"over":""}">${fmt(g[1][0])} calories${over(g[1][0])?", over today":""}</small></div></button>`).join("")}</div>`;
 const openHand=(name,code="",note="")=>{form={name,code,note};showSheet(handSheet);if(!name)$("#h-name").focus()};
+
+/* ---------- Eating out ---------- */
+// Nobody weighs a takeaway, so it asks only how big it was and how much of it they had. The size adds it
+let out={name:"",k:1};
+const SHARES=[[1,"All of it",""],[.75,"Most of it",", most of it"],[.5,"Half",", half"]];
+const outRow=()=>`<div class="hit own"><button class="tap" data-a="out">${pic("vegburger")}<span><b>I ate out</b><small>Takeaway or restaurant. Just pick a size</small></span></button></div>`;
+const outNumbers=i=>numbers(mul(OUT_SIZES[i][2],out.k));
+const outSheet=()=>`<div class="sh">${title("I ate out")}<p class="soft" style="margin:6px 0 0">A rough size is fine. One meal out won't undo your week.</p>
+ <label for="o-name">What was it? You can leave this empty</label><input id="o-name" maxlength="40" autocomplete="off" value="${esc(out.name)}">
+ <label id="o-much">How much of it did you have?</label><div class="seg" style="margin:0" role="group" aria-labelledby="o-much">${SHARES.map(([k,n])=>`<button type="button" data-a="share" data-k="${k}" aria-pressed="${out.k===k}">${n}</button>`).join("")}</div>
+ <label>How big was the whole thing? Tap one to add it</label>${OUT_SIZES.map(([n,eg,,p],i)=>`<div class="hit own size"><button class="tap" data-a="ateOut" data-i="${i}">${pic(p)}<span><b>${n}</b><small>${eg}</small><span class="cal">${outNumbers(i)}</span></span></button></div>`).join("")}
+ <button class="btn line full" style="margin-top:14px" data-a="outside" data-m="${seek.meal}">Pick the dish instead</button><p class="soft hint">Biryani, chaat, thali, dosa and more, with closer numbers.</p><button class="link" data-a="seekBack">Back</button></div>`;
 
 /* ---------- Adding it, and remembering it ---------- */
 // The picture it borrows: the closest thing in the app, a can for drinks, or a packet
@@ -1605,12 +1627,16 @@ const FIND_ACT={
  // From the coach: "I had thepla" and Rasoi doesn't know it
  findIt:d=>{newSeek("",d.q);showSheet(extraSheet(""));FIND_ACT.online();return 1},
  seekBack:()=>{showSheet(extraSheet(seek.meal));return 1},
+ out:()=>{out={name:seek.q.trim()?big(tidyWords(seek.q)).slice(0,40):"",k:1};showSheet(outSheet);return 1},
+ // Changed in place, so a name being typed stays
+ share:d=>{out.k=+d.k;sheet.querySelectorAll("[data-a=share]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.k===out.k));sheet.querySelectorAll(".size .cal").forEach((e,i)=>{e.innerHTML=outNumbers(i)});return 1},
+ ateOut:d=>{eat({id:"eatout",name:(plain(out.name,40)||"Meal out")+SHARES.find(s=>s[0]===out.k)[2],v:OUT_SIZES[+d.i][2]},out.k)},
  scan:()=>{showSheet(scanSheet);startCam();return 1},
  // Draws a real barcode and reads it with the same code the camera uses
  tryPacket:()=>{const c=drawBars(window.DEMO_CODE),d=readBars(c.getContext("2d").getImageData(0,0,c.width,c.height).data,c.width,c.height);const v=$(".view");c.className="shown";v.append(c);if(d)setTimeout(()=>gotCode(d),900);else camSay("That one didn't read.");return 1}};
 function drawBars(code){const c=document.createElement("canvas"),g=c.getContext("2d"),u=4;c.width=(95+24)*u;c.height=210;g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#111";let x=12*u,ink=true;const run=w=>w.forEach(n=>{if(ink)g.fillRect(x,18,n*u,150);x+=n*u;ink=!ink});
  run([1,1,1]);const p=PARITY[+code[0]];[...code.slice(1,7)].forEach((d,i)=>run(p[i]==="G"?[...BARS[d]].reverse():BARS[d]));run([1,1,1,1,1]);[...code.slice(7)].forEach(d=>run(BARS[d]));run([1,1,1]);g.font="600 24px system-ui";g.textAlign="center";g.fillText(code,c.width/2,196);return c}
-document.addEventListener("input",e=>{if(e.target.id==="q"){seek.q=e.target.value;seek.web="";seek.res=null;showHits()}if(e.target.id==="saveAs"&&pickd)pickd.name=e.target.value});
+document.addEventListener("input",e=>{if(e.target.id==="q"){seek.q=e.target.value;seek.web="";seek.res=null;showHits()}if(e.target.id==="saveAs"&&pickd)pickd.name=e.target.value;if(e.target.id==="o-name")out.name=e.target.value});
 document.addEventListener("submit",e=>{const id=e.target.id;
  if(id==="seek"&&seek.q.trim()&&seek.web!=="busy")FIND_ACT.online();
  if(id==="code"){const d=$("#digits").value.replace(/\D/g,"");if([8,12,13,14].includes(d.length)&&checks(d))gotCode(d);else camSay("That number doesn't look right. Type all the digits under the bars.")}
@@ -1917,7 +1943,7 @@ function due(){const d=day().done[S.who],h=hour();if(!d.breakfast)return"breakfa
 /* ---------- Screens ---------- */
 const full=d=>`${d.name} ${SIDES[d.side]||""}`.trim();
 const whoBar=()=>S.people.length<2?"":`<div class="who" role="group" aria-label="Whose day">${S.people.map((p,i)=>`<button data-a="who" data-i="${i}" aria-pressed="${S.who===i}">${esc(p.name)}</button>`).join("")}</div>`;
-const head=()=>`<div class="between"><div class="brand">${LOGO}<span>Rasoi<small lang="hi">रसोई</small></span></div><div class="row" style="flex-wrap:nowrap">${whoBar()}<button class="x" style="background:rgba(0,0,0,.34);color:#fff" data-a="profile" aria-label="Your details">${ic("user")}</button></div></div>`;
+const head=()=>`<div class="between"><div class="brand">${LOGO}<span>Rasoi<small lang="hi">रसोई</small></span></div><div class="row" style="flex-wrap:nowrap">${whoBar()}<button class="x hx" data-a="profile" aria-label="Your details">${ic("user")}</button></div></div>`;
 function hero(){
  const m=due(),d=day(),road=away()?tripHero(m):null,hi="Namaste",n=me().name==="You"?"":", "+esc(me().name);
  let img,top,title,sub,btns,name="";
@@ -1934,10 +1960,16 @@ function hero(){
   else{img="eatout";title=m==="lunch"?nightMeal(S.days[addDays(today(),-1)])?"What was lunch?":"Nothing was cooked last night":"Nothing fits what's at home";sub=m==="lunch"&&title==="What was lunch?"?"Tell me what you had.":"Tell me what you had instead.";btns=`<button class="btn" data-a="extra" data-m="${m}">Add what I ate</button><button class="btn glass" data-a="skip" data-m="${m}">Skipped</button>`}}
  else if(d.done[S.who].dinner){const c=dish(d.cook);img=c?c.id:"yoghurt";top=`${hi}${n}`;title="That's all your meals";sub=closing();btns=c?`<button class="btn glass" data-a="recipe" data-id="${c.id}">Tomorrow's lunch: ${esc(c.name)}</button>`:""}
  else{const t=tonight();img=name=t?t.id:"nuts";top=`${hi}${n}. For dinner tonight`;title=t?esc(full(t)):"Nothing fits what's at home";sub=t?`Ready in ${takes(t)}. ${reason(t)}.${t.soak?` Soak the dal ${t.soak} before you cook.`:""}`:"Tap below and tell me what you have.";btns=t?`<button class="btn" data-a="recipe" data-id="${t.id}">See the recipe</button><button class="btn glass" data-a="another">Show another</button>`:`<button class="btn" data-a="kitchen">What's at home</button>`}
- return`<section class="hero">${pic(img)}${wall()}<div class="in">${head()}<div class="say">${road?tripPill():""}<p>${top}</p>${hindi(name)}<h1>${title}</h1><p>${sub}</p>${road?road.duo:""}<div class="row acts">${btns}</div>${ping()}</div></div></section>`}
+ if(onPaper()){const x=sn||(road?null:m&&m!=="snack"?(m==="breakfast"?bf(me()):m==="lunch"?lunchDish():tonight()):d.done[S.who].dinner?null:tonight());return heroPaper({img,top,title,sub,btns,name,road,meal:m||(d.done[S.who].dinner?"":"dinner"),x,v:x&&(dish(x.id)&&m!=="breakfast"?mul(x.v,portion(S.who,x)):x.v)})}
+  return`<section class="hero">${pic(img)}${wall()}<div class="in">${head()}<div class="say">${road?tripPill():""}<p>${top}</p>${hindi(name)}<h1>${title}</h1><p>${sub}</p>${road?road.duo:""}<div class="row acts">${btns}</div>${ping()}</div></div></section>`}
+// The same words as above, laid out like a page in a cookbook: the plate's numbers beside the picture
+function heroPaper(h){const say=h.top.replace(/^Namaste[^.]*\.?\s*/,""),sub=h.v?h.sub.replace(/^Ready in [^.]*\. (?=About)/,"").replace(/^About [\d,]+ calories, \d+ g protein(, \d+ g fibre)?(<br>)?/,""):h.sub,words=[say&&!/[.!?]$/.test(say)?say+".":say,sub].filter(Boolean).join(" ").replace(/([^.!?>])$/,"$1.");
+  return`<section class="hero">${head()}${h.road?tripPill():""}<div class="rule"><span>${nice(today(),{weekday:"short",day:"numeric",month:"short"})}</span><i></i><span>${h.meal?LATER[h.meal]:"All done"}</span></div><h1>${h.title}</h1>${hindi(h.name)}
+  <div class="spread ${h.v?"":"solo"}">${h.v?`<div class="facts2"><h3>Your plate</h3>${[["Calories",fmt(h.v[0])],["Protein",h.v[1]+" g"],["Fibre",h.v[2]+" g"],["Carbs",h.v[3]+" g"],...(h.x.mins&&h.meal!=="lunch"&&h.meal!=="breakfast"?[["Ready in",h.x.mins+" min"]]:[])].map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")}</div>`:""}${pic(h.img)}</div>
+  <div class="word"><span>Namaste</span><p>${words}</p></div>${h.road?h.road.duo:""}<div class="row acts">${h.btns}</div>${ping()}</section>`}
 function closing(){const l=left();if(l[0]<-100)return"A bigger day than planned. Back to your usual meals tomorrow.";if(l[1]>8&&l[0]>120)return`Protein is ${l[1]} g short. Two boiled eggs or a bowl of curd would help.`;if(l[2]>4&&l[0]>80)return`Fibre is ${l[2]} g short. A piece of fruit would help.`;return me().care?"Nicely balanced today. See you in the morning.":line("good")}
 // A ring with a rangoli of petals around it. The petals light up as the ring fills
-function ring(pct,size,w,col,bg="var(--tint)"){const R=size/2,r=R-w-9,c=2*Math.PI*r,N=28,lit=Math.round(clamp(pct,0,1)*N);return`<svg viewBox="0 0 ${size} ${size}" width="100%" aria-hidden="true">${[...Array(N)].map((_,i)=>`<path transform="rotate(${((i+.5)*360/N).toFixed(2)} ${R} ${R})" d="M${R} ${R-r-w/2-1.500}c-4.500-3-4-7 0-10 4 3 4.500 7 0 10z" fill="${i<lit?(i%2?"#f28c0c":"#f9b91c"):"var(--line)"}"/>`).join("")}<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${bg}" stroke-width="${w}"/><circle class="arc" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c}" data-prop="strokeDashoffset" data-from="${c}" data-to="${c*(1-clamp(pct,0,1))}" ${pct>0?"":"visibility=\"hidden\""} transform="rotate(-90 ${size/2} ${size/2})"/></svg>`}
+function ring(pct,size,w,col,bg="var(--tint)"){const R=size/2,r=R-w-9,c=2*Math.PI*r,N=28,lit=Math.round(clamp(pct,0,1)*N);return`<svg viewBox="0 0 ${size} ${size}" width="100%" aria-hidden="true">${[...Array(N)].map((_,i)=>`<path class="petal" transform="rotate(${((i+.5)*360/N).toFixed(2)} ${R} ${R})" d="M${R} ${R-r-w/2-1.500}c-4.500-3-4-7 0-10 4 3 4.500 7 0 10z" fill="${i<lit?(i%2?"#f28c0c":"#f9b91c"):"var(--line)"}"/>`).join("")}<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${bg}" stroke-width="${w}"/><circle class="arc" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c}" data-prop="strokeDashoffset" data-from="${c}" data-to="${c*(1-clamp(pct,0,1))}" ${pct>0?"":"visibility=\"hidden\""} transform="rotate(-90 ${size/2} ${size/2})"/></svg>`}
 const fill=(pct,col)=>`<div class="bar"><i style="background:${col}" data-prop="width" data-from="0%" data-to="${clamp(pct*100,0,100)}%"></i></div>`;
 function dial(){const t=aim(),e=eaten(),l=t[0]-e[0];
  return`<section class="card dial"><div class="ringbox">${ring(e[0]/t[0],142,13,l<0?"var(--c)":"var(--deep2)")}<div class="mid"><span class="num">${fmt(Math.abs(l))}</span>calories<br>${l<0?"over":"left"}</div></div>
@@ -1985,11 +2017,11 @@ function chart(){const p=me(),t=targets(p),W=400,H=218,L=12,R=14,T=26,B=30,ws=p.
  const endK=t.weeks?addDays(now,Math.ceil(t.weeks*7)):addDays(now,21),span=Math.max(14,daysBetween(a,endK)),vals=ws.map(w=>w[1]),hi=Math.max(...vals)+.8,lo=Math.min(p.goal,...vals)-.9;
  const X=k=>L+daysBetween(a,k)/span*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),pts=ws.map(w=>[X(w[0]),Y(w[1])]),last=pts[pts.length-1],path=pts.map((q,i)=>(i?"L":"M")+q.map(n=>n.toFixed(1))).join("");
  return`<svg class="chart" id="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight from ${kg(ws[0][1])} to ${kg(latest(p)[1])} kilograms. Goal ${kg(p.goal)}."><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
- <line x1="${L}" x2="${W-R}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="#fff" stroke-opacity=".5" stroke-width="1"/><text x="${L}" y="${Y(p.goal)+17}" font-size="12.5" fill="#fff">Goal ${kg(p.goal)} kg</text>
+ <line x1="${L}" x2="${W-R}" y1="${Y(p.goal)}" y2="${Y(p.goal)}" stroke="var(--on)" stroke-opacity=".5" stroke-width="1"/><text x="${L}" y="${Y(p.goal)+17}" font-size="12.5" fill="var(--on)">Goal ${kg(p.goal)} kg</text>
  ${pts.length>1?`<path d="${path}L${last[0]},${H-B}L${pts[0][0]},${H-B}Z" fill="url(#gr)"/><path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>`:""}
- ${t.weeks?`<path d="M${last}L${X(endK)},${Y(p.goal)}" stroke="#fff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/><circle cx="${X(endK)}" cy="${Y(p.goal)}" r="5" fill="#fff"/>`:""}
+ ${t.weeks?`<path d="M${last}L${X(endK)},${Y(p.goal)}" stroke="var(--on)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/><circle cx="${X(endK)}" cy="${Y(p.goal)}" r="5" fill="var(--on)"/>`:""}
  <circle cx="${last[0]}" cy="${last[1]}" r="7" fill="var(--acc)" stroke="var(--deep2)" stroke-width="3"/><g id="mark"></g>
- <text x="${L}" y="${H-8}" font-size="12.5" fill="#fff" opacity=".9">${nice(a)}</text>${t.weeks?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12.5" fill="#fff" opacity=".9">${nice(endK)}</text>`:""}</svg><p id="read" style="font-size:13.5px;min-height:20px">Latest: ${kg(latest(p)[1])} kg on ${nice(latest(p)[0])}. Slide along the line to see each weigh-in.</p>`}
+ <text x="${L}" y="${H-8}" font-size="12.5" fill="var(--on)" opacity=".9">${nice(a)}</text>${t.weeks?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12.5" fill="var(--on)" opacity=".9">${nice(endK)}</text>`:""}</svg><p id="read" style="font-size:13.5px;min-height:20px">Latest: ${kg(latest(p)[1])} kg on ${nice(latest(p)[0])}. Slide along the line to see each weigh-in.</p>`}
 function bars(){const wk=lastWeek(),t=targets(me()).v[S.bar],mx=Math.max(t*1.15,...wk.map(d=>d.v?d.v[S.bar]:0)),W=360,H=150,B=24,bw=26,st=W/7,u=S.bar?" g":"",col=["var(--deep2)","var(--p)","var(--f)"][S.bar],y=v=>(H-B)*(1-v/mx),got=wk.filter(d=>d.v),hit=got.filter(d=>S.bar?d.v[S.bar]>=t*.95:d.v[0]<=(t+(d.big?BIG[0]:0))*1.05).length;
  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Last seven days">${wk.map((d,i)=>{const x=i*st+(st-bw)/2,v=d.v?d.v[S.bar]:0,yy=y(v);return`<g data-a="bar" data-i="${i}" style="cursor:pointer"><rect x="${i*st}" y="0" width="${st}" height="${H}" fill="transparent"/>${d.v?`<path d="M${x},${H-B}V${yy+4}q0,-4 4,-4h${bw-8}q4,0 4,4V${H-B}z" fill="${col}"/>`:""}<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="12.5" fill="var(--soft)">${nice(d.key,{weekday:"short"})}</text></g>`}).join("")}<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--ink)" stroke-width="1.500" stroke-dasharray="5 4"/></svg>
  <p class="soft" id="barRead">${got.length?`Dashed line: your target of ${fmt(t)}${u}. ${S.bar?"Reached":"Within it"} on ${hit} of ${got.length} days. Tap a bar for its number.`:"Your bars appear here after the first full day."}</p>${recorded().length?`<button type="button" class="btn line full" id="barDay" data-a="diary" data-k="">See what I ate</button>`:""}
@@ -2019,9 +2051,12 @@ const recipe=id=>()=>{const d=dish(id);if(!d)return`<div class="sh">${title("Tha
  return`<div class="cover">${pic(id)}<button class="x" data-a="close" aria-label="Close">${ic("x")}</button><div class="cap">${hindi(id)}<h2 style="font-size:30px">${full(d)}</h2><span class="facts"><span>${takes(d)}</span>${d.soak?`<span>Soak ${d.soak} first</span>`:""}<span>Dinner, plus tomorrow's lunch</span></span></div></div><div class="sh">${d.about?`<p style="margin-bottom:14px">${d.from?`<b>${REGIONS[d.from]}.</b> `:""}${d.about}</p>`:""}
  <table class="table"><tr><th>Your plate</th><th>Calories</th><th>Protein</th><th>Fibre</th><th>Carbs</th></tr>${S.people.map((p,i)=>{const k=portion(i,d),v=mul(d.v,k);return`<tr><td>${esc(p.name)}<br><span class="soft">${PT[k]}</span></td>${v.map((x,n)=>`<td>${x}${n?" g":""}</td>`).join("")}</tr>`}).join("")}</table>
  <div class="row" style="margin:16px 0 4px">${ck?"":`<button class="btn" style="flex:1" data-a="cook" data-id="${id}">${on&&day().pick===id?"On tonight's menu":"Cook this tonight"}</button>`}<button class="btn line" data-a="love" data-id="${id}" aria-pressed="${S.loved.includes(id)}">${ic("heart")}${S.loved.includes(id)?"Loved":"Love it"}</button></div>
- <div class="sec"><h2>Ingredients</h2><span class="soft">For 4 portions</span></div><ul class="ing">${d.ing.map(x=>`<li>${x}</li>`).join("")}</ul>
+ <div class="sec"><h2>Ingredients</h2><span class="soft">For 4 portions</span></div><ul class="ing">${d.ing.map(ingRow).join("")}</ul>
  <p class="soft" style="margin:12px 0 8px">Run out of one of these? Tap it.</p><div class="row">${d.need.map(n=>`<button class="chip ${S.out.includes(n)?"gone":""}" data-a="stock" data-n="${n}" aria-pressed="${S.out.includes(n)}">${n}</button>`).join("")}</div>
  ${howTo(d)}<button class="link" data-a="about" data-id="${id}">Ask the coach about this meal</button><br><button class="link" data-a="hide" data-id="${id}">Don't suggest this again</button></div>`};
+// "90 g chickpeas, drained" becomes "Chickpeas, drained" with 90 g on the right, on the paper look
+const AMOUNT=/^((?:\d+|[½¼¾⅓⅔])(?:(?:\s?[.–-]\s?|\s(?:to|or)\s|\s)?(?:\d+|[½¼¾⅓⅔]))*(?:\s(?:g|kg|ml|l|tsp|tbsp|cups?|slices?|cloves?|tins?|sprigs?)\b)?)\s+(?:of )?(.+)$/;
+const ingRow=x=>{const m=onPaper()&&AMOUNT.exec(x);return m?`<li><span>${m[2][0].toUpperCase()+m[2].slice(1)}</span><b>${m[1]}</b></li>`:`<li>${x}</li>`};
 // The method, a shortcut, and short answers for anyone new to it
 const helpFor=d=>{const s=method(d).join(" ");return HELP.filter(h=>h[0](d,s)).map(h=>[h[1],h[2](d)])};
 const stepLeft=id=>lastGuide&&lastGuide.id===id?lastGuide.i:0;
@@ -2030,7 +2065,7 @@ const stepPic=(d,i)=>pic(`step:${d.id}:${i}`);
 const howTo=d=>{const quick=[d.fast,SIDE_FAST[d.side]].filter(Boolean).join(" ");return`<div class="sec"><h2>How to make it</h2></div><button class="btn full" data-a="guide" data-id="${d.id}">${stepLeft(d.id)?`Carry on from step ${stepLeft(d.id)+1}`:"Show me one step at a time"}</button>${quick&&!d.mine?`<p class="short"><b>Short on time?</b> ${quick}</p>`:""}${dish(d.id)?`<p class="soft" style="margin:12px 0 2px">First time making it? Allow about 15 minutes more.</p>`:""}<ol class="do">${method(d).map((x,i)=>`<li><i>${stepPic(d,i)}</i><span>${x}</span></li>`).join("")}</ol>${helpFor(d).length?`<div class="helps">${helpFor(d).map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`:""}`};
 const snackSheet=(id,m="")=>()=>{const d=food(id),v=d.v;return`<div class="cover">${pic(id)}<button class="x" data-a="close" aria-label="Close">${ic("x")}</button><div class="cap">${hindi(id)}<h2 style="font-size:30px">${d.name}</h2><span class="facts"><span>${takes(d)}</span><span>For one person</span></span></div></div><div class="sh"><p>${d.about}</p>
  <div class="tiles">${[[v[0],"calories"],[v[1]+" g","protein"],[v[2]+" g","fibre"],[v[3]+" g","carbs"]].map(x=>`<div><span class="num">${x[0]}</span>${x[1]}</div>`).join("")}</div><button class="btn full" style="margin-top:14px" data-a="addSnack" data-id="${id}" data-m="${m}">${ic("check")}I had this</button>
- <div class="sec"><h2>Ingredients</h2></div><ul class="ing">${d.ing.map(x=>`<li>${x}</li>`).join("")}</ul>${d.need?`<p class="soft" style="margin:12px 0 8px">Run out? Tap it.</p><div class="row">${d.need.map(n=>`<button class="chip ${S.out.includes(n)?"gone":""}" data-a="stock" data-n="${n}" aria-pressed="${S.out.includes(n)}">${n}</button>`).join("")}</div>`:""}
+ <div class="sec"><h2>Ingredients</h2></div><ul class="ing">${d.ing.map(ingRow).join("")}</ul>${d.need?`<p class="soft" style="margin:12px 0 8px">Run out? Tap it.</p><div class="row">${d.need.map(n=>`<button class="chip ${S.out.includes(n)?"gone":""}" data-a="stock" data-n="${n}" aria-pressed="${S.out.includes(n)}">${n}</button>`).join("")}</div>`:""}
  ${howTo(d)}${m==="breakfast"?"":`<button class="link" data-a="hide" data-id="${id}">Don't suggest this again</button>`}</div>`};
 
 /* ---------- Cooking one step at a time, with timers ---------- */
@@ -2063,7 +2098,7 @@ const coffeeRow=()=>{const room=me().treat===today()?1e9:left()[0];return`<secti
  <div class="scroller" style="margin:0 -18px">${coffees().map(x=>{const c=cupOf(x).v[0],over=c>=10&&c>room;return`<button class="food tap" data-a="coffee" data-id="${x.id}">${pic(x.id)}<div>${x.name}<small class="${over?"over":""}">${fmt(c)} calories${over?", over today":""}</small></div></button>`}).join("")}</div></section>`};
 const drinkFirst=meal=>!meal||meal==="snack";
 const extraSheet=meal=>away()?(plate=1,tripSheet(meal)):()=>{const room=me().treat===today()?1e9:left()[0];const say=c=>c>room?`<small class="over">${fmt(c)} calories, over today</small>`:`<small>${fmt(c)} calories</small>`;
- return`<div class="sh">${title(meal==="snack"?"What did you have this evening?":meal?`What did you have for ${meal}?`:"What else did you have?")}${withSeek(`${drinkFirst(meal)?coffeeRow():""}${fruitRow(meal)}<h3 style="margin:16px 0 8px">Healthy snacks</h3><div class="scroller" style="margin:0 -18px">${snacks().filter(e=>!isFruit(e)).map(e=>`<button class="food tap" data-a="addSnack" data-id="${e.id}" data-m="${meal}">${pic(e.id)}<div>${e.name}${say(e.v[0])}</div></button>`).join("")}</div><h3 style="margin-top:8px">Everything else</h3><div class="foods">${EXTRAS.map((e,i)=>isFruit(e)||SNACKS.some(x=>x.id===e.id)?"":`<button class="food tap" data-a="add" data-i="${i}" data-m="${meal}">${pic(e.id)}<div>${e.name}${say(e.v[0])}</div></button>`).join("")}</div>${drinkFirst(meal)?"":coffeeRow()}<button class="btn line full" style="margin-bottom:4px" data-a="outside" data-m="${meal}">Ate out? Biryani, chaat, thali and more</button>`)}</div>`};
+ return`<div class="sh">${title(meal==="snack"?"What did you have this evening?":meal?`What did you have for ${meal}?`:"What else did you have?")}${withSeek(`${drinkFirst(meal)?coffeeRow():""}${fruitRow(meal)}<h3 style="margin:16px 0 8px">Healthy snacks</h3><div class="scroller" style="margin:0 -18px">${snacks().filter(e=>!isFruit(e)).map(e=>`<button class="food tap" data-a="addSnack" data-id="${e.id}" data-m="${meal}">${pic(e.id)}<div>${e.name}${say(e.v[0])}</div></button>`).join("")}</div><h3 style="margin-top:8px">Everything else</h3><div class="foods">${EXTRAS.map((e,i)=>isFruit(e)||e.id==="eatout"||SNACKS.some(x=>x.id===e.id)?"":`<button class="food tap" data-a="add" data-i="${i}" data-m="${meal}">${pic(e.id)}<div>${e.name}${say(e.v[0])}</div></button>`).join("")}</div>${drinkFirst(meal)?"":coffeeRow()}`,outRow())}</div>`};
 const weighSheet=()=>`<div class="sh">${title("Today's weight")}<div class="weigh"><button data-a="step" data-d="-0.1" aria-label="Less">−</button><span class="num" id="kgNow" aria-live="polite">${kg(W0)}</span><button data-a="step" data-d="0.1" aria-label="More">+</button></div><input type="range" id="kgSlide" aria-label="Weight in kilograms" min="${Math.max(35,Math.round(latest(me())[1])-6)}" max="${Math.round(latest(me())[1])+6}" step="0.1" value="${W0}"><p class="soft" style="margin:8px 0 18px">Best in the morning, before breakfast. The number jumps around from day to day, so I go by the weekly line.</p><button class="btn full" data-a="saveWeight">Save</button></div>`;
 const kitchen=()=>`<div class="sh">${title("What's at home")}<p class="soft" style="margin:6px 0 16px">I assume you have everything. Tap what's run out, and tap again when you buy it.</p><div class="row">${[...new Set([...dishes(),...SNACKS].flatMap(d=>d.need))].sort().map(n=>`<button class="chip ${S.out.includes(n)?"gone":""}" data-a="stock" data-n="${n}" aria-pressed="${S.out.includes(n)}">${n}</button>`).join("")}</div></div>`;
 const shop=()=>`<div class="sh">${title("Shopping list")}<p class="soft" style="margin:6px 0 10px">For tonight and the next five dinners. Tick what you have.</p>${shopping().map(([n,why])=>`<label class="check log" style="margin:0"><input type="checkbox" data-c="bought" data-n="${n}" ${S.bought.includes(n)?"checked":""}><span>${n}<br><span class="soft">${why.join(", ")}</span></span></label>`).join("")}</div>`;
@@ -2084,7 +2119,7 @@ const profile=(i,setup)=>()=>{const p=setup?{name:"",sex:"",age:"",height:"",act
  <label class="check"><input type="checkbox" id="f-care" ${p.care?"checked":""}><span>I'm pregnant or breastfeeding, have a health condition, or have had an eating disorder. (I won't suggest eating less.)</span></label>
  <p class="err" id="err" role="alert"></p><button class="btn full">${setup?(i?"Finish":"Next"):"Save"}</button>
  ${setup&&!self?`<button type="button" class="link" data-a="solo">Skip, just me for now</button>`:""}
- ${setup?"":`<div class="sec"><h2>Colours</h2></div><div class="themes">${THEMES.map(([k,n,w,b])=>`<button type="button" data-a="theme" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${esc(b)}"></i>${n}<small>${w}</small></button>`).join("")}</div>${window.PHONE?PHONE.settings():""}`}</form>`};
+ ${setup?"":`<div class="sec"><h2>Themes</h2></div><div class="themes">${THEMES.map(([k,n,w,b])=>`<button type="button" data-a="theme" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${esc(b)}"></i>${n}<small>${w}</small></button>`).join("")}</div>${window.PHONE?PHONE.settings():""}`}</form>`};
 function readForm(f){const v=id=>$("#f-"+id).value.trim(),n=id=>parseFloat(v(id).replace(",",".")),i=+f.dataset.i,setup=!!f.dataset.setup;
  const o={name:v("name")||(i?"Partner":"You"),age:n("age"),height:n("height"),start:n("now"),goal:n("goal"),sex:v("sex"),act:n("act"),pace:n("pace"),scale:n("scale"),breakfast:v("bf"),snack:v("snack"),burn:Math.round(parseFloat(v("burn").replace(/[, ]/g,"")))||0,care:$("#f-care").checked};
  const bad=!(o.age>=18&&o.age<=100)?"Enter an age from 18 to 100. This app is for adults.":!(o.height>=130&&o.height<=220)?"Enter a height from 130 to 220 cm.":!(o.start>=35&&o.start<=250)?"Enter a weight from 35 to 250 kg.":!(o.goal>=35&&o.goal<=250)?"Enter a goal from 35 to 250 kg.":o.goal<healthy(o)[0]?`That goal is below the healthy range for this height. Choose ${Math.ceil(healthy(o)[0]*10)/10} kg or more.`:o.goal>o.start?"This version helps you lose or hold weight, so the goal can't be higher than your weight.":o.burn&&o.burn<resting(o,o.start)?"Your watch number is lower than your body uses at rest, so it may be for workouts only. Enter the total for the whole day, or leave it empty.":o.burn>6000?"That watch number looks too high. Enter the monthly average for one day.":"";
@@ -2151,7 +2186,7 @@ document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="say"
 // This arrives a moment late. If another card has opened by then, it must be left alone
 sheet.addEventListener("close",()=>{if(sheet.open)return;view=null;letSleep();if(S.tab==="coach")draw()});
 document.addEventListener("pointermove",e=>{const s=e.target.closest&&e.target.closest("#chart");if(!s)return;const p=me(),r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,a=p.weights[0][0],t=targets(p),span=Math.max(14,daysBetween(a,t.weeks?addDays(today(),Math.ceil(t.weeks*7)):addDays(today(),21)));
- const X=k=>12+daysBetween(a,k)/span*374,w=p.weights.reduce((b,q)=>Math.abs(X(q[0])-x)<Math.abs(X(b[0])-x)?q:b);$("#mark").innerHTML=`<line x1="${X(w[0])}" x2="${X(w[0])}" y1="20" y2="188" stroke="#fff" stroke-opacity=".6"/>`;$("#read").textContent=`${kg(w[1])} kg on ${nice(w[0])}`});
+ const X=k=>12+daysBetween(a,k)/span*374,w=p.weights.reduce((b,q)=>Math.abs(X(q[0])-x)<Math.abs(X(b[0])-x)?q:b);$("#mark").innerHTML=`<line x1="${X(w[0])}" x2="${X(w[0])}" y1="20" y2="188" stroke="var(--on)" stroke-opacity=".6"/>`;$("#read").textContent=`${kg(w[1])} kg on ${nice(w[0])}`});
 
 /* ---------- Drawing ---------- */
 const seen={};
@@ -2357,7 +2392,7 @@ const PHONE=window.PHONE={
  // One quiet row on the first screen
  row(){if(S.sample||!api)return null;if(twinHere())return["dabba",`${esc(S.people[0].name)} is in here twice`,"Add your own details, if this is your phone",["addMe","Add mine"],"sure"];if(share.on&&!user&&share.gone)return["dabba","Sharing has paused","Sign in to match the other phone again",["signin","Sign in"],"later"];
   return!share.on&&!share.later?["dabba","Two phones, one kitchen?","Share Rasoi with your partner",["shareInfo","Share"],"later"]:remindRow()},
- settings(){return`${reminderCard()}<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
+ settings(){return`${reminderCard()}<div class="sec"><h2>Your phones</h2></div>${api?`<div class="card" style="margin-top:0">${share.on&&user?`<h3>Sharing is on</h3><p class="soft" style="margin:4px 0 6px">Signed in as ${esc(user.email)}. Both phones show the same meals, lists and numbers.</p>${S.people.length>1?`<p class="soft" style="margin:0 0 6px">This phone opens on <b>${esc(S.people[PHONE.mine()].name)}</b>'s day.</p><button type="button" class="link" style="margin-right:22px" data-a="notMe">That's not me</button>`:""}<button type="button" class="link" data-a="stopShare">Stop sharing on this phone</button>`:`<h3>Share with your partner</h3>${SHARETEXT}<button type="button" class="btn full" data-a="signin">Sign in with Google</button>`}${trouble?`<p class="err">${esc(trouble)}</p>`:""}</div>`:""}
   <div class="row" style="margin-top:12px">${installer?`<button type="button" class="btn line" data-a="install">Install on this phone</button>`:""}<button type="button" class="btn line" data-a="backup">Back up</button><button type="button" class="btn line" data-a="restore">Restore</button></div><p class="soft" style="margin-top:8px">${share.on?"A shared copy is kept online. Back up now and then as well.":"Your numbers are only on this phone, so back up now and then."}</p>`},
  // Whose form this is: someone joining a kitchen that's already there writes about themselves, not their partner
  self:isNew,joined(i,p){if(!isNew())return false;joinAs(i,p);return true},sharing:()=>share.on,
